@@ -102,7 +102,7 @@
     "@babel/cli": "^8.1.0",
     "@babel/eslint-parser": "^7.29.13",
     "@csstools/css-parser-algorithms": "^4.0.0",
-    "@csstools/stylelint-no-at-nest-rule": "^5.0.0",
+    "@csstools/stylelint-no-at-nest-rule": "^6.0.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
