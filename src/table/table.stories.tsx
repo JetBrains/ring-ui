@@ -2207,7 +2207,7 @@ export const WithFillColumn: TableStory<Build> = {
           />
           <FillColumnCase
             title='Measured widths'
-            description='No column has a width, so the columns fit their content and the spacer takes the spare width. Resize a column: the widths are measured and the others stay in place.'
+            description='No column has a width, so the table uses auto layout and the spacer is a column like the others. Resize a column: the widths are measured and the spacer takes the spare width.'
             fill={fill}
             initialColumns={[
               {key: 'Id', resizable: true, renderCell: ({id}) => `#${id}`},

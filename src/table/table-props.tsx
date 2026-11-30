@@ -363,7 +363,8 @@ export interface Column<T> {
    * In fixed layout, the table width is the sum of the column widths and overrides `style.width` of the table.
    *
    * A `'fill'` column takes the width left after the other columns, instead of stretching them.
-   * In fixed layout, the table is then at least as wide as its container, which overrides `style.minWidth`.
+   * It takes effect in fixed layout, where the table is then at least as wide as its container,
+   * which overrides `style.minWidth`. Before that, it is a column without `width`.
    * Several `'fill'` columns share that width equally.
    * `resizable`, `minWidth` and `maxWidth` are ignored on a `'fill'` column.
    */

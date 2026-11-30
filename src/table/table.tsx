@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import React, {type ComponentPropsWithRef, Fragment, useRef} from 'react';
 import classNames from 'classnames';
 
@@ -353,7 +354,9 @@ export default function Table<T>(props: TableProps<T> & ComponentPropsWithRef<'t
           ref={useComposedRef(userRef, localRef)}
           {...restProps}
         >
-          {columnSizing.hasColgroup && <ColumnGroup columns={columns} widths={columnSizing.widths} />}
+          {columnSizing.hasColgroup && (
+            <ColumnGroup columns={columns} widths={columnSizing.widths} hasFill={columnSizing.hasFill} />
+          )}
           <ColumnSizingContext value={columnSizing.contextValue}>
             <TableHeader />
           </ColumnSizingContext>

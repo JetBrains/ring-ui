@@ -731,12 +731,12 @@ describe('Table column resize', () => {
       expect(container.querySelector('table')!.style.minWidth).to.equal('100%');
     });
 
-    it('makes the fill column 100% wide in auto layout, so the other columns fit their content', () => {
+    it('leaves the fill column without width in auto layout', () => {
       const {container} = render(
         <Table data={countries} columns={[{key: 'country', resizable: true}, fill]} getKey={getKey} />,
       );
 
-      expect(getColWidths(container)).to.deep.equal(['', '100%']);
+      expect(getColWidths(container)).to.deep.equal(['', '']);
       expect(container.querySelector('table')!.classList.contains(styles.fixedLayout)).to.equal(false);
     });
 

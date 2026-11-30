@@ -81,21 +81,17 @@ export function useColumnSizing<T>({
     latestOnColumnResize?.(latestColumns[columnIndex], columnIndex, width, newColumns);
   }
 
+  const hasFill = columns.some(column => column.width === 'fill');
   // With a fill column, the table is at least as wide as its container
-  const tableStyle = fixedLayout
-    ? {width: totalWidth, ...(columns.some(column => column.width === 'fill') && {minWidth: '100%'})}
-    : undefined;
-
-  // In fixed layout, a `<col>` without width takes the spare width.
-  // In auto layout, a 100% wide one does, and the others fit their content.
-  const fillWidth = fixedLayout ? undefined : '100%';
-  const colWidths = columns.map((column, index) => (column.width === 'fill' ? fillWidth : widths[index]));
+  const tableStyle = fixedLayout ? {width: totalWidth, ...(hasFill && {minWidth: '100%'})} : undefined;
 
   return {
     hasColgroup,
     fixedLayout,
+    hasFill,
     tableStyle,
-    widths: colWidths,
+    // In fixed layout, a `<col>` without width takes the spare width
+    widths: columns.map((column, index) => (column.width === 'fill' ? undefined : widths[index])),
     contextValue: {freezeWidths, commitWidth} satisfies ColumnSizingContextValue,
   };
 }

@@ -6,9 +6,11 @@ import type {Column} from '../../table-props';
 export function ColumnGroup<T>({
   columns,
   widths,
+  hasFill,
 }: {
   columns: readonly Column<T>[];
-  widths: readonly (number | '100%' | undefined)[];
+  widths: readonly (number | undefined)[];
+  hasFill: boolean;
 }) {
   return (
     <colgroup>
@@ -16,9 +18,7 @@ export function ColumnGroup<T>({
         <col key={column.key} style={{width: widths[index]}} />
       ))}
       {/* Filler, used while the user shrinks a column, see `startColumnResizeDrag`. A fill column does this by itself. */}
-      {columns.some(column => column.resizable) && !columns.some(column => column.width === 'fill') && (
-        <col style={{width: 0}} />
-      )}
+      {columns.some(column => column.resizable) && !hasFill && <col style={{width: 0}} />}
     </colgroup>
   );
 }
