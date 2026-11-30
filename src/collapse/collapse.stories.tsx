@@ -229,5 +229,6 @@ export const WrappedInShadowRoot = () => {
 };
 
 WrappedInShadowRoot.storyName = 'Wrapped in shadow root';
-// reads real stylesheets from document.styleSheets, which jsdom-based console-errors check doesn't have
-WrappedInShadowRoot.parameters = {storyshots: {disable: true}};
+// storyshots: reads real stylesheets from document.styleSheets, which jsdom-based console-errors check doesn't have
+// screenshots: looks the same as Basic, and testplane selectors can't reach into the shadow root
+WrappedInShadowRoot.parameters = {storyshots: {disable: true}, screenshots: {skip: true}};
