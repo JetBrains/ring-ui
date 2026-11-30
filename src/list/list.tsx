@@ -272,6 +272,8 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
 
   scheduleScrollListener = scheduleRAF();
 
+  scheduleInitialScroll = scheduleRAF();
+
   static isItemType = isItemType;
 
   static ListHint = ListHint;
@@ -646,7 +648,17 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     const isFirstAssignment = el != null && this.virtualizedList == null;
     this.virtualizedList = el;
     if (isFirstAssignment) {
-      this.scrollToActive();
+      if (this.props.maxHeight) {
+        this.scrollToActive();
+      } else {
+        // A window-scrolling list measures its viewport and links to the window after mounting,
+        // so an immediate scroll would be overwritten. Scroll on the next frame instead.
+        this.scheduleInitialScroll(() => {
+          if (!this.unmounted) {
+            this.scrollToActive();
+          }
+        });
+      }
     }
   };
 
@@ -691,10 +703,14 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     return (
       <AutoSizer
         onResize={this.props.onResize}
-        renderProp={({width = 0}) =>
-          this.renderVirtualizedInner(
-            maxHeight ? {width, height: maxHeight, maxHeight, rowCount} : {width, scrollElement: 'window', rowCount},
-          )
+        renderProp={({width}) =>
+          width === undefined
+            ? null
+            : this.renderVirtualizedInner(
+                maxHeight
+                  ? {width, height: maxHeight, maxHeight, rowCount}
+                  : {width, scrollElement: 'window', rowCount},
+              )
         }
       />
     );

@@ -1,12 +1,21 @@
+import {createElement, useEffect, useState} from 'react';
 import {configure} from '@testing-library/react';
 import {vi} from 'vitest';
 
 import './testing-globals.ts';
 
 // jsdom has no layout, so the auto-sizer can never measure a size.
-// Give it a fixed viewport so virtualized children are rendered in tests.
+// Emulate the real component: report no size on the first render, then a fixed viewport,
+// so tests exercise the same sizing transition as in a browser.
 vi.mock('react-virtualized-auto-sizer', () => ({
-  AutoSizer: ({renderProp}) => renderProp({height: 600, width: 800}),
+  AutoSizer(props) {
+    const [size, setSize] = useState({});
+    useEffect(() => {
+      setSize({height: 600, width: 800});
+    }, []);
+    // eslint-disable-next-line react/prop-types
+    return createElement('div', {'data-auto-sizer': ''}, props.renderProp(size));
+  },
 }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
