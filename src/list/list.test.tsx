@@ -11,6 +11,34 @@ import {Type} from './consts';
 
 import styles from './list.css';
 
+// A controllable auto-sizer: it reports no size until the test publishes one,
+// which is how the real component behaves on its first render.
+const autoSizer = vi.hoisted(() => ({
+  width: 800 as number | undefined,
+  subscribers: new Set<() => void>(),
+  publish(width: number | undefined) {
+    autoSizer.width = width;
+    for (const notify of autoSizer.subscribers) notify();
+  },
+}));
+
+vi.mock('react-virtualized-auto-sizer', async () => {
+  const {createElement, useEffect, useReducer} = await import('react');
+
+  function AutoSizer({renderProp}: {renderProp: (size: {height?: number; width?: number}) => ReactNode}) {
+    const [, rerender] = useReducer((count: number) => count + 1, 0);
+    useEffect(() => {
+      autoSizer.subscribers.add(rerender);
+      return () => {
+        autoSizer.subscribers.delete(rerender);
+      };
+    }, []);
+    return createElement('div', {'data-auto-sizer': ''}, renderProp({height: 600, width: autoSizer.width}));
+  }
+
+  return {AutoSizer};
+});
+
 // Spies for the imperative methods List calls on its virtualized child.
 const virtualizedListCalls = vi.hoisted(() => ({
   scrollToRow: vi.fn(),
@@ -50,6 +78,7 @@ vi.mock('react-virtualized', async () => {
 
 describe('List', () => {
   beforeEach(() => {
+    autoSizer.width = 800;
     virtualizedListCalls.scrollToRow.mockClear();
     virtualizedListCalls.recomputeRowHeights.mockClear();
   });
@@ -80,6 +109,52 @@ describe('List', () => {
 
       expect(screen.getAllByTestId('ring-list-item-action ring-list-item')).to.have.length(2);
       expect(screen.getAllByRole('row')).to.have.length(4);
+    });
+
+    describe('while the auto-sizer has not measured a width yet', () => {
+      const data = Array.from({length: 50}, (_, i) => ({key: i, label: `Item ${i}`}));
+
+      beforeEach(() => {
+        autoSizer.width = undefined;
+      });
+
+      it('should wait for the width and then scroll the active item into view', () => {
+        const {container} = render(<List data={data} activeIndex={40} maxHeight={200} />);
+
+        // Mounting the list at width 0 would scroll before the viewport exists and never retry.
+        // The virtualized child must not be mounted, and nothing may have scrolled yet.
+        expect(container.querySelector('.ring-list__i')).not.to.exist;
+        expect(virtualizedListCalls.scrollToRow).not.toHaveBeenCalled();
+
+        act(() => autoSizer.publish(800));
+
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+        // The active item is rendered in the measured viewport instead of the list staying at the top.
+        expect(screen.getByRole('row', {selected: true})).to.have.text('Item 40');
+      });
+
+      it('should defer the window-scrolling initial scroll until the window is linked', async () => {
+        render(<List data={data} activeIndex={40} />);
+
+        act(() => autoSizer.publish(800));
+
+        // The window-scrolling list links to the window after mounting; the scroll waits a frame.
+        expect(virtualizedListCalls.scrollToRow).not.toHaveBeenCalled();
+
+        await act(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+        });
+
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+      });
+    });
+
+    it('should render rows once the auto-sizer reports a size', () => {
+      const data = [createItemMock(List.ListProps.Type.ITEM), createItemMock(List.ListProps.Type.ITEM)];
+
+      render(<List data={data} maxHeight={200} />);
+
+      expect(screen.getAllByTestId('ring-list-item-action ring-list-item')).to.have.length(2);
     });
 
     it('should mark the active item in the rendered rows', () => {
