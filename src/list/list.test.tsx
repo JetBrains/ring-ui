@@ -1,4 +1,4 @@
-import {act, createElement, StrictMode, type ReactNode} from 'react';
+import {act, createElement, StrictMode, useContext, type ReactNode} from 'react';
 import checkmarkIcon from '@jetbrains/icons/checkmark';
 import {createPortal} from 'react-dom';
 import {render, screen} from '@testing-library/react';
@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 
 import getUID from '../global/get-uid';
 import simulateCombo from '../../test-helpers/simulate-combo';
-import List, {type ListAttrs} from './list';
+import List, {ActiveItemContext, type ListAttrs} from './list';
 import {Type} from './consts';
 
 import styles from './list.css';
@@ -39,6 +39,16 @@ vi.mock('react-virtualized-auto-sizer', async () => {
   return {AutoSizer};
 });
 
+// Renders the active item id the list publishes through ActiveItemContext.
+function ActiveItemIdProbe() {
+  const activeItemId = useContext(ActiveItemContext.ValueContext);
+  return createElement('span', {'data-test': 'active-item-id'}, activeItemId ?? '');
+}
+
+function getPublishedActiveItemId() {
+  return screen.getByTestId('active-item-id').textContent || undefined;
+}
+
 // Spies for the imperative methods List calls on its virtualized child.
 const virtualizedListCalls = vi.hoisted(() => ({
   scrollToRow: vi.fn(),
@@ -70,6 +80,8 @@ vi.mock('react-virtualized', async () => {
 
     useImperativeHandle(ref, () => handle.current, []);
 
+    // The wrapper only forwards the ref to the real list; it never reads it during render.
+    // eslint-disable-next-line react-hooks/refs
     return createElement(actual.List as never, {...props, ref: innerRef});
   });
 
@@ -146,6 +158,31 @@ describe('List', () => {
         });
 
         expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+      });
+
+      it('should not publish an active item id before rows are rendered', () => {
+        const items = [
+          {key: 0, label: 'Item 0'},
+          {key: 1, label: 'Item 1'},
+        ];
+
+        const {container} = render(
+          <ActiveItemContext.Provider>
+            <ActiveItemIdProbe />
+            <List data={items} activeIndex={1} maxHeight={200} />
+          </ActiveItemContext.Provider>,
+        );
+
+        // The list has no viewport yet, so no rows exist and no active item id may be published:
+        // aria-activedescendant would point at a non-existent element.
+        expect(getPublishedActiveItemId()).to.be.undefined;
+
+        act(() => autoSizer.publish(800));
+
+        // Once rows exist, the published id must resolve to a rendered row.
+        const publishedId = getPublishedActiveItemId();
+        expect(publishedId).to.be.a('string');
+        expect(container.querySelector(`[id="${publishedId}"]`)).to.exist;
       });
 
       it('should still scroll after StrictMode replays mount and unmount', async () => {
