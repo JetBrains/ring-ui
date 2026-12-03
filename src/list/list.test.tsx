@@ -1,4 +1,4 @@
-import {act, createElement, type ReactNode} from 'react';
+import {act, createElement, StrictMode, type ReactNode} from 'react';
 import checkmarkIcon from '@jetbrains/icons/checkmark';
 import {createPortal} from 'react-dom';
 import {render, screen} from '@testing-library/react';
@@ -145,6 +145,24 @@ describe('List', () => {
           await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
         });
 
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+      });
+
+      it('should still scroll after StrictMode replays mount and unmount', async () => {
+        render(
+          <StrictMode>
+            <List data={data} activeIndex={40} />
+          </StrictMode>,
+        );
+
+        act(() => autoSizer.publish(800));
+
+        await act(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+        });
+
+        // StrictMode unmounts and remounts the same instance, so a "was unmounted" flag must not
+        // stop the deferred scroll of the mounted list.
         expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
       });
     });
