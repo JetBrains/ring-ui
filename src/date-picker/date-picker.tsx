@@ -11,6 +11,7 @@ import {set} from 'date-fns/set';
 import calendarIcon from '@jetbrains/icons/calendar';
 import chevronDownIcon from '@jetbrains/icons/chevron-down';
 
+import getUID from '../global/get-uid';
 import memoize from '../global/memoize';
 import Popup, {type PopupAttrs} from '../popup/popup';
 import Dropdown, {type DropdownAttrs} from '../dropdown/dropdown';
@@ -105,6 +106,8 @@ export type DatePickerProps = Omit<DatePopupProps, 'translations' | 'parseDateIn
    * Horizontal size of the popup trigger control. Only applies when `inline` is `false`.
    */
   size?: Size;
+  id?: string | undefined;
+  'aria-labelledby'?: string | undefined;
   buttonAttributes?: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'>;
 };
 
@@ -182,6 +185,8 @@ export default class DatePicker extends PureComponent<DatePickerProps> {
 
   static contextType = I18nContext;
   declare context: React.ContextType<typeof DatePicker.contextType>;
+
+  private anchorTextId = getUID('ring-date-picker-value-');
 
   handleChange = (change: DatePickerChange | Date | null | undefined) => {
     if (this.props.disabled) {
@@ -295,15 +300,33 @@ export default class DatePicker extends PureComponent<DatePickerProps> {
   };
 
   render() {
+    const {
+      className,
+      popupClassName,
+      clear,
+      inline,
+      dropdownProps,
+      translations,
+      buttonAttributes,
+      id,
+      'aria-labelledby': labelledBy,
+      ...datePopupProps
+    } = this.props;
+
+    const triggerProps = {
+      id,
+      'aria-labelledby': labelledBy ? `${labelledBy} ${this.anchorTextId}` : undefined,
+    };
+    const text = this.getAnchorText();
+    const anchorText = labelledBy ? <span id={this.anchorTextId}>{text}</span> : text;
+
     const anchorContent = (
       <div className={styles.anchorContent}>
         <Icon glyph={calendarIcon} className={styles.calendarIcon} />
-        {this.getAnchorText()}
+        {anchorText}
         <Icon glyph={chevronDownIcon} className={styles.chevronDownIcon} />
       </div>
     );
-
-    const {className, popupClassName, clear, inline, dropdownProps, translations, ...datePopupProps} = this.props;
 
     const classes = classNames(styles.datePicker, className, this.props.size && styles[`size${this.props.size}`], {
       [styles.inline]: inline,
@@ -317,20 +340,22 @@ export default class DatePicker extends PureComponent<DatePickerProps> {
         anchor={
           inline ? (
             <Link
+              {...triggerProps}
               data-test-ring-dropdown-anchor
               className={styles.anchor}
               disabled={this.props.disabled ?? false}
               pseudo
             >
-              {this.getAnchorText()}
+              {anchorText}
             </Link>
           ) : (
             <Button
+              {...triggerProps}
               data-test-ring-dropdown-anchor
               className={styles.anchor}
               inline={false}
               disabled={this.props.disabled ?? false}
-              {...this.props.buttonAttributes}
+              {...buttonAttributes}
             >
               {anchorContent}
             </Button>
