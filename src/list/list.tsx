@@ -124,6 +124,8 @@ export interface ListState<T = unknown> {
   scrolling: boolean;
   hasOverflow: boolean;
   scrolledToBottom: boolean;
+  /** True once the virtualized list has rendered rows, i.e. an active item id resolves to an element. */
+  rowsRendered: boolean;
 }
 
 interface RenderVirtualizedInnerParams {
@@ -166,6 +168,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     scrolling: false,
     hasOverflow: false,
     scrolledToBottom: false,
+    rowsRendered: false,
   };
 
   static getDerivedStateFromProps(nextProps: ListProps, prevState: ListState) {
@@ -507,6 +510,13 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     }
   };
 
+  handleRowsRendered = () => {
+    if (!this.state.rowsRendered) {
+      this.setState({rowsRendered: true});
+    }
+    this.checkOverflow();
+  };
+
   checkOverflow = () => {
     if (this.inner) {
       this.setState({
@@ -695,7 +705,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
         overscanRowCount={this._bufferSize}
         role='grid' // keep the v9 ARIA roles: a grid with row cells
         deferredMeasurementCache={this._cache}
-        onRowsRendered={this.checkOverflow}
+        onRowsRendered={this.handleRowsRendered}
         containerRole='none' // row role is set by rowRenderer
       />
     );
@@ -776,7 +786,13 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
       <>
         <ActiveItemContext.Updater
           value={this.getId(this.state.activeItem)}
-          skipUpdate={this.props.hidden || !isActivatable(this.state.activeItem)}
+          skipUpdate={
+            this.props.hidden ||
+            !isActivatable(this.state.activeItem) ||
+            // Before the virtualized list renders rows there is no element for this id yet, and
+            // aria-activedescendant would point at a non-existent element.
+            (this.props.renderOptimization && !this.state.rowsRendered)
+          }
         />
         <div
           id={this.props.id}
