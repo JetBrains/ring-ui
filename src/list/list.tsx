@@ -211,6 +211,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   }
 
   componentDidMount() {
+    this.unmounted = false;
     if (
       (this.props.activeIndex === null || this.props.activeIndex === undefined) &&
       shouldActivateFirstItem(this.props)
@@ -654,7 +655,8 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
         // A window-scrolling list measures its viewport and links to the window after mounting,
         // so an immediate scroll would be overwritten. Scroll on the next frame instead.
         this.scheduleInitialScroll(() => {
-          if (!this.unmounted) {
+          // The ref is cleared on unmount, so this also skips a scroll scheduled before unmounting.
+          if (this.virtualizedList) {
             this.scrollToActive();
           }
         });
