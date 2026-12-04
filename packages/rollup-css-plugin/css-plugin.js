@@ -91,20 +91,15 @@ module.exports = function cssPlugin(options = {}) {
           getJSON: (filepath, json) => {
             cssModulesCache.set(filepath, json);
           },
-          // Override Loader to prevent css-modules from inlining content of imported files for @value bar form '../foo.css' syntax
-          // See https://github.com/madyankin/postcss-modules/blob/bd64c71ddfd81b615104b0727ce9a623da0eaef6/src/FileSystemLoader.js#L68
+          // Imported files are compiled and emitted by compileIfNeeded + depGraph, so css-modules must only
+          // expose their exported tokens, not inline their rules. postcss-modules prepends every entry of
+          // `loader.finalSources` into the importer's output; post-9 that list is read-only (backed by a
+          // private store and exposing no writable `sources`), so shadow the getter with an empty list.
           Loader: class CustomLoader extends FileSystemLoader {
-            async fetch(file, relativeTo, _trace) {
-              const res = await super.fetch(file, relativeTo, _trace);
-              const normalizedFile = file.replace(/^["']|["']$/g, '');
-              const resolvedPath = path.join(path.dirname(relativeTo), normalizedFile);
-
-              await compileIfNeeded(resolvedPath);
-              depGraph.addDependency(id, resolvedPath);
-
-              this.sources[resolvedPath] = `/* "@value" import of "${path.basename(resolvedPath)}" extracted */\n`;
-
-              return res;
+            constructor(root, loaderPlugins, fileResolve) {
+              // The loader factory passes fileSystem only to the default loader, so provide the built-in one.
+              super(root, loaderPlugins, fileResolve, require('fs'));
+              Object.defineProperty(this, 'finalSources', {get: () => [], configurable: true});
             }
           },
           resolve: async (file, importer) => {
