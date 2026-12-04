@@ -1,6 +1,7 @@
 import {render, screen, fireEvent, within, act} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import {type TagAttrs} from '../tag/tag';
 import TagsInput, {type TagsInputAttrs} from './tags-input';
 
 import styles from './tags-input.css';
@@ -25,6 +26,70 @@ describe('Tags Input', () => {
     it('should render select', () => {
       const {select} = renderTagsInput();
       expect(select).to.exist;
+    });
+
+    it('uses the built-in label for the group and the input', async () => {
+      renderTagsInput({
+        label: 'Issue tags',
+        tags: [
+          {key: 'urgent', label: 'Urgent'},
+          {key: 'backend', label: 'Backend'},
+        ],
+      });
+      const group = within(screen.getByRole('group', {name: 'Issue tags'}));
+      const input = group.getByRole('combobox', {name: 'Issue tags'});
+      expect(group.getByRole('button', {name: 'Urgent'})).to.exist;
+      expect(group.getByRole('button', {name: 'Backend'})).to.exist;
+
+      await userEvent.click(screen.getByText('Issue tags'));
+      expect(document.activeElement).to.equal(input);
+    });
+
+    it('uses the external label when both labels are supplied', () => {
+      render(
+        <>
+          <label id='issue-tags-label' htmlFor='issue-tags'>
+            {'Issue tags'}
+          </label>
+          <TagsInput id='issue-tags' aria-labelledby='issue-tags-label' label='Tags' tags={fakeTags} />
+        </>,
+      );
+
+      const group = within(screen.getByRole('group', {name: 'Issue tags'}));
+      expect(group.getByRole('combobox', {name: 'Issue tags'}).id).to.equal('issue-tags');
+    });
+
+    it.each([false, true])('groups custom tags with the input when externalLabel=%s', externalLabel => {
+      function CustomTag({children}: TagAttrs) {
+        return typeof children === 'string' ? <button type='button'>{children.toUpperCase()}</button> : null;
+      }
+
+      render(
+        <>
+          {externalLabel && (
+            <label id='issue-tags-label' htmlFor='issue-tags'>
+              {'Issue tags'}
+            </label>
+          )}
+          <TagsInput
+            id='issue-tags'
+            label={externalLabel ? undefined : 'Issue tags'}
+            aria-labelledby={externalLabel ? 'issue-tags-label' : undefined}
+            customTagComponent={CustomTag}
+            tags={[{key: 'urgent', label: 'Urgent'}]}
+          />
+        </>,
+      );
+
+      const group = within(screen.getByRole('group', {name: 'Issue tags'}));
+      expect(group.getByRole('button', {name: 'URGENT'})).to.exist;
+      expect(group.getByRole('combobox', {name: 'Issue tags'})).to.exist;
+    });
+
+    it('keeps the fallback name when no label is supplied', () => {
+      renderTagsInput();
+      expect(screen.getByRole('combobox', {name: 'Select an option'})).to.exist;
+      expect(screen.queryByRole('group')).to.be.null;
     });
 
     it('Should use passed className', () => {

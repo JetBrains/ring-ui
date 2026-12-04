@@ -27,6 +27,23 @@ describe('Date Picker', () => {
     expect(screen.getByText('1 Nov 2016')).to.exist;
   });
 
+  it.each([false, true])('includes the external label and displayed date with inline=%s', inline => {
+    const picker = (date: string) => (
+      <>
+        <label id='due-date-label' htmlFor='due-date'>
+          {'Due date'}
+        </label>
+        <DatePicker id='due-date' aria-labelledby='due-date-label' date={date} inline={inline} />
+      </>
+    );
+
+    const {rerender} = render(picker('01.11.16'));
+    expect(screen.getByRole('button', {name: 'Due date 1 Nov 2016'}).id).to.equal('due-date');
+
+    rerender(picker('02.11.16'));
+    expect(screen.getByRole('button', {name: 'Due date 2 Nov 2016'})).to.exist;
+  });
+
   it('should display a placeholder when date is invalid', () => {
     render(<DatePicker datePlaceholder='set date pls' date='hbkj' />);
     expect(screen.getByText('set date pls')).to.exist;
