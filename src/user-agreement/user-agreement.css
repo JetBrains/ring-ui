@@ -10,9 +10,7 @@
   width: 600px;
 
   @media extra-small-screen-media {
-    & {
-      width: 90vw;
-    }
+    width: 90vw;
   }
 }
 
