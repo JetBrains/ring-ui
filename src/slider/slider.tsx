@@ -1,4 +1,4 @@
-import {Fragment, type ReactNode, useEffect, useEffectEvent, useRef, useState} from 'react';
+import {Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import * as React from 'react';
 import classNames from 'classnames';
 
@@ -9,6 +9,18 @@ import {type ShortcutsMap} from '../shortcuts/core';
 import {adjustValues, calculateMarks, calculateValue, HUNDRED, toPercent, toRange, validateValue} from './slider.utils';
 
 import styles from './slider.css';
+
+/**
+ * Returns a stable callback that always calls the latest `fn` without needing it in a dependency array.
+ * Local copy of the behaviour of the removed `useEventCallback` so the disabled-reset effect can stop a drag.
+ */
+function useStableCallback<Args extends unknown[]>(fn: (...args: Args) => void) {
+  const ref = useRef(fn);
+  useLayoutEffect(() => {
+    ref.current = fn;
+  });
+  return useCallback((...args: Args) => ref.current(...args), []);
+}
 
 interface Mark {
   value: number;
@@ -45,13 +57,14 @@ export const Slider: React.FC<Props> = ({
   onChange,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const previouslyDragged = useRef(false);
+  const activePointer = useRef<number | null>(null);
   const [values, setValues] = useState(defaultValue ?? min);
   const validValues: number[] = toRange(value ?? values, min, max);
   const validStep = step < 0 ? 0 : step;
   const isRange = isArray(defaultValue ?? value);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState(-1);
+  const [focused, setFocused] = useState(false);
   const [shortcutsScope] = useState(getUID('ring-slider-'));
 
   const markValues: Mark[] = (() => {
@@ -100,77 +113,90 @@ export const Slider: React.FC<Props> = ({
     shortcutsMap.left = shortcutsMap.down = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
       setValueAndSwap(Math.max(min, validValues[index] - validStep), index);
+      return false;
     };
     shortcutsMap.right = shortcutsMap.up = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
       setValueAndSwap(Math.min(max, validValues[index] + validStep), index);
+      return false;
     };
     shortcutsMap.home = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
       setValueAndSwap(min, index);
+      return false;
     };
     shortcutsMap.end = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
       setValueAndSwap(max, index);
+      return false;
     };
   }
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const stopDragging = useStableCallback(() => {
+    const pointerId = activePointer.current;
+    activePointer.current = null;
+    setDraggedIndex(-1);
+    setIsDragging(false);
+    if (pointerId !== null && ref.current?.hasPointerCapture(pointerId)) {
+      ref.current.releasePointerCapture(pointerId);
+    }
+  });
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
 
-    if (disabled) {
+    if (disabled || e.button !== 0 || !e.isPrimary || activePointer.current !== null) {
       return;
     }
 
     const index = e.currentTarget.getAttribute('data-index');
-    const nextValue = calculateValue(ref, e.pageX, min, max, validStep);
+    const nextValue = calculateValue(ref, e.clientX, min, max, validStep);
     if (nextValue !== null && !isNaN(nextValue) && !index) {
       const rangeIndex = Number(Math.abs(validValues[0] - nextValue) > Math.abs(validValues[1] - nextValue));
       setDraggedIndex(isRange ? rangeIndex : 0);
     } else {
       setDraggedIndex(Number(index));
     }
+    activePointer.current = e.pointerId;
+    ref.current?.setPointerCapture(e.pointerId);
     setIsDragging(true);
-    previouslyDragged.current = false;
   };
 
-  const handleMouseUp = useEffectEvent(({pageX}: MouseEvent) => {
-    const nextValues = adjustValues(validValues, ref, draggedIndex, pageX, max, min, validStep);
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || activePointer.current !== e.pointerId) {
+      return;
+    }
+    const nextValues = adjustValues(validValues, ref, draggedIndex, e.clientX, max, min, validStep);
     if (nextValues[0] > nextValues[1]) {
       nextValues.reverse();
     }
     handleValueChange(nextValues);
-    setDraggedIndex(-1);
-    setIsDragging(false);
-    previouslyDragged.current = true;
-  });
+    stopDragging();
+  };
 
-  const handleMouseMove = useEffectEvent(({pageX}: MouseEvent) => {
-    const nextValues = adjustValues(validValues, ref, draggedIndex, pageX, max, min, validStep);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || activePointer.current !== e.pointerId) {
+      return;
+    }
+    const nextValues = adjustValues(validValues, ref, draggedIndex, e.clientX, max, min, validStep);
     if (nextValues[0] > nextValues[1]) {
       nextValues.reverse();
       setDraggedIndex(prevState => (prevState === 0 ? 1 : 0));
     }
     handleValueChange(nextValues);
-  });
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointer.current === e.pointerId) {
+      stopDragging();
+    }
+  };
 
   useEffect(() => {
     if (disabled) {
-      return undefined;
+      stopDragging();
     }
-
-    if (isDragging && !previouslyDragged.current) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    } else if (!isDragging && previouslyDragged.current) {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, disabled]);
+  }, [disabled, stopDragging]);
 
   return (
     <div
@@ -181,9 +207,20 @@ export const Slider: React.FC<Props> = ({
         [styles.marked]: !!marks || showTag,
       })}
       tabIndex={-1}
-      onMouseDown={handleMouseDown}
+      onMouseDown={e => e.stopPropagation()}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onLostPointerCapture={handlePointerCancel}
+      onFocus={() => setFocused(true)}
+      onBlur={e => {
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
     >
-      <Shortcuts map={shortcutsMap} scope={shortcutsScope} />
+      <Shortcuts map={shortcutsMap} scope={shortcutsScope} disabled={disabled || !focused} />
       <div
         className={classNames(styles.rail, {
           [styles.rounded]: !showTicks,
@@ -218,7 +255,7 @@ export const Slider: React.FC<Props> = ({
                 [styles.disabled]: disabled,
                 [styles.dragged]: isDragging && draggedIndex === index,
               })}
-              onMouseDown={handleMouseDown}
+              onPointerDown={handlePointerDown}
             />
             {showTag && (
               <div

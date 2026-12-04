@@ -22,6 +22,7 @@ export interface ButtonBaseProps {
   error?: boolean | null | undefined;
   secondary?: boolean | null | undefined;
   ghost?: boolean | null | undefined;
+  transparent?: boolean | null | undefined;
   short?: boolean | null | undefined;
   inline?: boolean | null | undefined;
   dropdown?: boolean | null | undefined;
@@ -94,6 +95,7 @@ export class Button extends PureComponent<ButtonProps> {
       error,
       secondary,
       ghost,
+      transparent,
       short,
       dropdown,
       height,

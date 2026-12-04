@@ -1,13 +1,15 @@
 import checkmarkIcon from '@jetbrains/icons/checkmark';
 import exceptionIcon from '@jetbrains/icons/exception';
 import frownIcon from '@jetbrains/icons/frown';
-import {useState} from 'react';
+import {useId, useState} from 'react';
 
 import Button from '../button/button';
+import ControlLabel from '../control-label/control-label';
 import Dialog from '../dialog/dialog';
 import {Content} from '../island/island';
 import {ControlsHeight} from '../global/controls-height';
 import {Size} from '../input/input';
+import Tag, {type TagAttrs} from '../tag/tag';
 import TagsInput from './tags-input';
 import {type TagType} from '../tags-list/tags-list';
 
@@ -110,6 +112,58 @@ basic.parameters = {
   }
 </style>`,
 };
+
+const tagOptions = [
+  {key: 'urgent', label: 'Urgent'},
+  {key: 'backend', label: 'Backend'},
+  {key: 'docs', label: 'Documentation'},
+];
+
+export const WithExternalLabel = () => {
+  const id = useId();
+  const labelId = `${id}-label`;
+
+  return (
+    <div>
+      <ControlLabel id={labelId} htmlFor={id}>
+        {'Issue tags'}
+      </ControlLabel>
+      <TagsInput id={id} aria-labelledby={labelId} tags={tagOptions.slice(0, 2)} dataSource={() => tagOptions} />
+    </div>
+  );
+};
+
+WithExternalLabel.parameters = {screenshots: {skip: true}};
+
+function CustomTag(props: TagAttrs) {
+  return <Tag {...props} tagType={Tag.Type.MAIN} />;
+}
+
+export const WithCustomTags = () => {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const selectedTags = tagOptions.slice(0, 2);
+
+  return (
+    <div style={{display: 'grid', gap: 'var(--ring-unit)'}}>
+      <TagsInput label='Issue tags' customTagComponent={CustomTag} tags={selectedTags} dataSource={() => tagOptions} />
+      <div>
+        <ControlLabel id={labelId} htmlFor={id}>
+          {'Project tags'}
+        </ControlLabel>
+        <TagsInput
+          id={id}
+          aria-labelledby={labelId}
+          customTagComponent={CustomTag}
+          tags={selectedTags}
+          dataSource={() => tagOptions}
+        />
+      </div>
+    </div>
+  );
+};
+
+WithCustomTags.parameters = {screenshots: {skip: true}};
 
 export const withIcons = () => {
   const tags = [

@@ -39,6 +39,7 @@ export const basic = () => (
           {primary: true, inline: true},
           {ghost: true, inline: true},
           {danger: true, inline: true},
+          {transparent: true, inline: false},
         ].map(typeProps => (
           <div key={JSON.stringify(typeProps)} className='button-group'>
             {[{}, {active: true}, {disabled: true}, {loader: true}].map(stateProps => {
