@@ -35,7 +35,7 @@ function ThemeDecorator(Story: PartialStoryFn, context: StoryContext) {
           dark: GLOBAL_DARK_CLASS_NAME,
         },
         defaultTheme,
-        parentSelector: 'body',
+        parentSelector: 'html',
       })(Story, context)}
     </ThemeProvider>
   );

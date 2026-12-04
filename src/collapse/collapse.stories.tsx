@@ -7,6 +7,7 @@ import LoaderInline from '../loader-inline/loader-inline';
 import Collapse from './collapse';
 import CollapseContent from './collapse-content';
 import CollapseControl from './collapse-control';
+import {createShadowRootStyleSheet, ShadowRootWrap} from './shadow-root-test-helpers';
 
 import styles from './collapse.stories.css';
 
@@ -56,7 +57,13 @@ export const ShowOnExtend = () => {
         </CollapseControl>
         <CollapseContent>
           <div className={styles.loaderWrapper}>
-            {showDelayedContent ? <div className={styles.content}>loaded content</div> : <LoaderInline />}
+            {showDelayedContent ? (
+              <div className={styles.content} data-test='loaded-content'>
+                loaded content
+              </div>
+            ) : (
+              <LoaderInline />
+            )}
           </div>
         </CollapseContent>
       </Collapse>
@@ -65,6 +72,14 @@ export const ShowOnExtend = () => {
 };
 
 ShowOnExtend.storyName = 'Show content on extending';
+ShowOnExtend.parameters = {
+  screenshots: {
+    actions: [
+      {type: 'click', selector: '[data-test~=ring-collapse-control] button'},
+      {type: 'waitForElementToShow', selector: '[data-test~=loaded-content]', timeout: 5000},
+    ],
+  },
+};
 
 export const TriggerUnderContent = () => (
   <div className={styles.container}>
@@ -202,3 +217,18 @@ WithControlledCollapseState.storyName = 'With controlled collapse state';
 WithControlledCollapseState.parameters = {
   screenshots: {actions: [{type: 'click', selector: '[data-test~=trigger]'}]},
 };
+
+export const WrappedInShadowRoot = () => {
+  const styleSheet = createShadowRootStyleSheet(['.container', '.transition', '.summary', '.trigger', '.fade']);
+
+  return (
+    <ShadowRootWrap adoptedStyleSheets={[styleSheet]}>
+      <Basic />
+    </ShadowRootWrap>
+  );
+};
+
+WrappedInShadowRoot.storyName = 'Wrapped in shadow root';
+// storyshots: reads real stylesheets from document.styleSheets, which jsdom-based console-errors check doesn't have
+// screenshots: looks the same as Basic, and testplane selectors can't reach into the shadow root
+WrappedInShadowRoot.parameters = {storyshots: {disable: true}, screenshots: {skip: true}};

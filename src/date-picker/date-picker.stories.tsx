@@ -1,7 +1,8 @@
-import {useState} from 'react';
+import {useId, useState} from 'react';
 import {type StoryFn} from '@storybook/react-webpack5';
 import {enUS} from 'date-fns/locale/en-US';
 
+import ControlLabel from '../control-label/control-label';
 import {Size} from '../input/input';
 import DatePicker, {type DatePickerAttrs} from './date-picker';
 import {type DatePickerChange} from './consts';
@@ -47,6 +48,45 @@ export const SingleDate: StoryFn<DatePickerAttrs> = args => {
     </div>
   );
 };
+
+export const WithExternalLabels = () => {
+  const id = useId();
+  const dateId = `${id}-date`;
+  const rangeId = `${id}-range`;
+  const [date, setDate] = useState<Date | string | null | undefined>('12 November 2026');
+
+  const [{from, to}, setRange] = useState<DatePickerChange>({
+    from: new Date('2026-11-16T00:00:00'),
+    to: new Date('2026-11-20T00:00:00'),
+  });
+
+  return (
+    <div style={{display: 'grid', gap: 'var(--ring-unit)'}}>
+      <div>
+        <ControlLabel id={`${dateId}-label`} htmlFor={dateId}>
+          {'Due date'}
+        </ControlLabel>
+        <DatePicker id={dateId} aria-labelledby={`${dateId}-label`} date={date} onChange={setDate} />
+      </div>
+      <div>
+        <ControlLabel id={`${rangeId}-label`} htmlFor={rangeId}>
+          {'Reporting period'}
+        </ControlLabel>
+        <DatePicker
+          id={rangeId}
+          aria-labelledby={`${rangeId}-label`}
+          inline
+          range
+          from={from}
+          to={to}
+          onChange={setRange}
+        />
+      </div>
+    </div>
+  );
+};
+
+WithExternalLabels.parameters = {screenshots: {skip: true}};
 
 export const SingleDateAndTime: StoryFn<DatePickerAttrs> = args => {
   const [date, setDate] = useState<Date | string | null | undefined>('8 January 2018, 9:45');

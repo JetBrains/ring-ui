@@ -66,6 +66,7 @@ export interface TagsInputProps {
   label?: ReactNode;
   labelType?: LabelType;
   id?: string | undefined;
+  'aria-labelledby'?: string | undefined;
   error?: ReactNode | null | undefined;
 }
 
@@ -135,7 +136,11 @@ export default class TagsInput extends PureComponent<TagsInputProps, TagsInputSt
   static contextType = ControlsHeightContext;
   declare context: React.ContextType<typeof ControlsHeightContext>;
 
-  id = this.props.id || getUID('ring-tags-list-');
+  private uid = getUID('ring-tags-list-');
+
+  get id() {
+    return this.props.id || this.uid;
+  }
 
   node?: HTMLElement | null;
   nodeRef = (node: HTMLElement | null) => {
@@ -344,8 +349,12 @@ export default class TagsInput extends PureComponent<TagsInputProps, TagsInputSt
       labelType,
       height = typeof this.context === 'function' ? this.context() : this.context,
       label,
+      'aria-labelledby': labelledBy,
       error,
     } = this.props;
+
+    const labelId = label ? `${this.uid}-label` : undefined;
+    const fieldLabelledBy = labelledBy || labelId;
 
     const classes = classNames(
       styles.tagsInput,
@@ -368,12 +377,14 @@ export default class TagsInput extends PureComponent<TagsInputProps, TagsInputSt
         ref={this.nodeRef}
       >
         {label && (
-          <ControlLabel htmlFor={this.id} disabled={disabled} type={labelType}>
+          <ControlLabel id={labelId} htmlFor={this.id} disabled={disabled} type={labelType}>
             {label}
           </ControlLabel>
         )}
 
         <TagsList
+          role={fieldLabelledBy ? 'group' : undefined}
+          aria-labelledby={fieldLabelledBy}
           tags={tags}
           activeIndex={activeIndex}
           disabled={disabled}
@@ -386,6 +397,7 @@ export default class TagsInput extends PureComponent<TagsInputProps, TagsInputSt
           <ChevronButton className={styles.tagInputChevronButton} />
           <Select
             id={this.id}
+            aria-labelledby={fieldLabelledBy}
             ref={this.selectRef}
             size={Select.Size.AUTO}
             type={Select.Type.INPUT_WITHOUT_CONTROLS}

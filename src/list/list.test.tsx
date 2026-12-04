@@ -1,17 +1,100 @@
-import {act, createElement} from 'react';
+import {act, createElement, StrictMode, useContext, type ReactNode} from 'react';
 import checkmarkIcon from '@jetbrains/icons/checkmark';
+import {createPortal} from 'react-dom';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import VirtualizedList from 'react-virtualized/dist/es/List';
 
 import getUID from '../global/get-uid';
 import simulateCombo from '../../test-helpers/simulate-combo';
-import List, {type ListAttrs} from './list';
+import List, {ActiveItemContext, type ListAttrs} from './list';
 import {Type} from './consts';
 
 import styles from './list.css';
 
+// A controllable auto-sizer: it reports no size until the test publishes one,
+// which is how the real component behaves on its first render.
+const autoSizer = vi.hoisted(() => ({
+  width: 800 as number | undefined,
+  subscribers: new Set<() => void>(),
+  publish(width: number | undefined) {
+    autoSizer.width = width;
+    for (const notify of autoSizer.subscribers) notify();
+  },
+}));
+
+vi.mock('react-virtualized-auto-sizer', async () => {
+  const {createElement, useEffect, useReducer} = await import('react');
+
+  function AutoSizer({renderProp}: {renderProp: (size: {height?: number; width?: number}) => ReactNode}) {
+    const [, rerender] = useReducer((count: number) => count + 1, 0);
+    useEffect(() => {
+      autoSizer.subscribers.add(rerender);
+      return () => {
+        autoSizer.subscribers.delete(rerender);
+      };
+    }, []);
+    return createElement('div', {'data-auto-sizer': ''}, renderProp({height: 600, width: autoSizer.width}));
+  }
+
+  return {AutoSizer};
+});
+
+// Renders the active item id the list publishes through ActiveItemContext.
+function ActiveItemIdProbe() {
+  const activeItemId = useContext(ActiveItemContext.ValueContext);
+  return createElement('span', {'data-test': 'active-item-id'}, activeItemId ?? '');
+}
+
+function getPublishedActiveItemId() {
+  return screen.getByTestId('active-item-id').textContent || undefined;
+}
+
+// Spies for the imperative methods List calls on its virtualized child.
+const virtualizedListCalls = vi.hoisted(() => ({
+  scrollToRow: vi.fn(),
+  recomputeRowHeights: vi.fn(),
+}));
+
+// Wrap the real List so tests can observe the imperative calls while the rows still render.
+vi.mock('react-virtualized', async () => {
+  const actual = (await vi.importActual('react-virtualized')) as Record<string, unknown>;
+  const {createElement, forwardRef, useImperativeHandle, useRef} = await import('react');
+
+  interface VirtualizedListHandle {
+    scrollToRow: (params: {index: number; align?: string}) => void;
+    recomputeRowHeights: (index?: number) => void;
+  }
+
+  const InstrumentedList = forwardRef(function InstrumentedList(props: Record<string, unknown>, ref) {
+    const innerRef = useRef<VirtualizedListHandle | null>(null);
+    const handle = useRef<VirtualizedListHandle>({
+      scrollToRow(params) {
+        virtualizedListCalls.scrollToRow(params);
+        innerRef.current?.scrollToRow(params);
+      },
+      recomputeRowHeights(index) {
+        virtualizedListCalls.recomputeRowHeights(index);
+        innerRef.current?.recomputeRowHeights(index);
+      },
+    });
+
+    useImperativeHandle(ref, () => handle.current, []);
+
+    // The wrapper only forwards the ref to the real list; it never reads it during render.
+    // eslint-disable-next-line react-hooks/refs
+    return createElement(actual.List as never, {...props, ref: innerRef});
+  });
+
+  return {...actual, List: InstrumentedList};
+});
+
 describe('List', () => {
+  beforeEach(() => {
+    autoSizer.width = 800;
+    virtualizedListCalls.scrollToRow.mockClear();
+    virtualizedListCalls.recomputeRowHeights.mockClear();
+  });
+
   const renderList = (props: ListAttrs) => render(<List renderOptimization={false} {...props} />);
 
   describe('virtualized', () => {
@@ -29,6 +112,143 @@ describe('List', () => {
       expect(screen.getAllByRole('row')[0]).to.have.tagName('div');
 
       expect(screen.getAllByRole('row')[3]).to.have.tagName('div');
+    });
+
+    it('should render items through the virtualized List', () => {
+      const data = [createItemMock(List.ListProps.Type.ITEM), createItemMock(List.ListProps.Type.ITEM)];
+
+      render(<List data={data} maxHeight={200} />);
+
+      expect(screen.getAllByTestId('ring-list-item-action ring-list-item')).to.have.length(2);
+      expect(screen.getAllByRole('row')).to.have.length(4);
+    });
+
+    describe('while the auto-sizer has not measured a width yet', () => {
+      const data = Array.from({length: 50}, (_, i) => ({key: i, label: `Item ${i}`}));
+
+      beforeEach(() => {
+        autoSizer.width = undefined;
+      });
+
+      it('should wait for the width and then scroll the active item into view', () => {
+        const {container} = render(<List data={data} activeIndex={40} maxHeight={200} />);
+
+        // Mounting the list at width 0 would scroll before the viewport exists and never retry.
+        // The virtualized child must not be mounted, and nothing may have scrolled yet.
+        expect(container.querySelector('.ring-list__i')).not.to.exist;
+        expect(virtualizedListCalls.scrollToRow).not.toHaveBeenCalled();
+
+        act(() => autoSizer.publish(800));
+
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+        // The active item is rendered in the measured viewport instead of the list staying at the top.
+        expect(screen.getByRole('row', {selected: true})).to.have.text('Item 40');
+      });
+
+      it('should defer the window-scrolling initial scroll until the window is linked', async () => {
+        render(<List data={data} activeIndex={40} />);
+
+        act(() => autoSizer.publish(800));
+
+        // The window-scrolling list links to the window after mounting; the scroll waits a frame.
+        expect(virtualizedListCalls.scrollToRow).not.toHaveBeenCalled();
+
+        await act(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+        });
+
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+      });
+
+      it('should not publish an active item id before rows are rendered', () => {
+        const items = [
+          {key: 0, label: 'Item 0'},
+          {key: 1, label: 'Item 1'},
+        ];
+
+        const {container} = render(
+          <ActiveItemContext.Provider>
+            <ActiveItemIdProbe />
+            <List data={items} activeIndex={1} maxHeight={200} />
+          </ActiveItemContext.Provider>,
+        );
+
+        // The list has no viewport yet, so no rows exist and no active item id may be published:
+        // aria-activedescendant would point at a non-existent element.
+        expect(getPublishedActiveItemId()).to.be.undefined;
+
+        act(() => autoSizer.publish(800));
+
+        // Once rows exist, the published id must resolve to a rendered row.
+        const publishedId = getPublishedActiveItemId();
+        expect(publishedId).to.be.a('string');
+        expect(container.querySelector(`[id="${publishedId}"]`)).to.exist;
+      });
+
+      it('should still scroll after StrictMode replays mount and unmount', async () => {
+        render(
+          <StrictMode>
+            <List data={data} activeIndex={40} />
+          </StrictMode>,
+        );
+
+        act(() => autoSizer.publish(800));
+
+        await act(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+        });
+
+        // StrictMode unmounts and remounts the same instance, so a "was unmounted" flag must not
+        // stop the deferred scroll of the mounted list.
+        expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
+      });
+    });
+
+    it('should render rows once the auto-sizer reports a size', () => {
+      const data = [createItemMock(List.ListProps.Type.ITEM), createItemMock(List.ListProps.Type.ITEM)];
+
+      render(<List data={data} maxHeight={200} />);
+
+      expect(screen.getAllByTestId('ring-list-item-action ring-list-item')).to.have.length(2);
+    });
+
+    it('should mark the active item in the rendered rows', () => {
+      const data = [
+        {key: 0, label: 'Item 0'},
+        {key: 1, label: 'Item 1'},
+      ];
+
+      render(<List data={data} activeIndex={1} maxHeight={200} />);
+
+      expect(screen.getByRole('row', {selected: true})).to.have.text('Item 1');
+    });
+
+    it('should repaint mutated item objects passed in a new array', () => {
+      const item0 = {key: 0, label: 'Old 0'};
+      const item1 = {key: 1, label: 'Old 1'};
+
+      const {rerender} = render(<List data={[item0, item1]} maxHeight={200} />);
+      expect(screen.getByText('Old 1')).to.exist;
+
+      item0.label = 'New 0';
+      item1.label = 'New 1';
+      rerender(<List data={[item0, item1]} maxHeight={200} />);
+
+      expect(screen.getByText('New 1')).to.exist;
+      expect(screen.queryByText('Old 1')).not.to.exist;
+    });
+
+    it('should re-render the active row on keyboard navigation', () => {
+      const data = [
+        {key: 0, label: 'Item 0'},
+        {key: 1, label: 'Item 1'},
+      ];
+
+      render(<List data={data} activeIndex={0} shortcuts maxHeight={200} />);
+
+      act(() => simulateCombo('down'));
+
+      expect(screen.getByRole('row', {selected: true})).to.have.text('Item 1');
     });
   });
 
@@ -281,6 +501,113 @@ describe('List', () => {
       expect(onClick).toHaveBeenCalled();
     });
 
+    describe('keyboard activation of custom elements', () => {
+      const renderCustomItem = (template: ReactNode) => {
+        const onClick = vi.fn();
+        const onSelect = vi.fn();
+        renderList({
+          data: [{template, key: 1, rgItemType: List.ListProps.Type.CUSTOM, onClick}],
+          onSelect,
+        });
+        return {onClick, onSelect};
+      };
+
+      it.each(['{Enter}', ' '])('should activate a focused custom element on %j keypress', async key => {
+        const {onClick, onSelect} = renderCustomItem(createElement('span', {}, 'custom item'));
+        act(() => screen.getByRole('button').focus());
+
+        await userEvent.setup().keyboard(key);
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledTimes(1);
+      });
+
+      it.each(['{Enter}', ' '])(
+        'should not activate a custom element on %j typed into an input inside its template',
+        async key => {
+          const {onClick, onSelect} = renderCustomItem(createElement('input', {'aria-label': 'nested'}));
+          const input = screen.getByRole('textbox', {name: 'nested'});
+
+          act(() => input.focus());
+          await userEvent.setup().type(input, `a${key}b`, {skipClick: true});
+
+          expect(onClick).not.toHaveBeenCalled();
+          expect(onSelect).not.toHaveBeenCalled();
+          expect(input).to.have.value(key === ' ' ? 'a b' : 'ab');
+        },
+      );
+
+      it('should not activate a custom element on space typed into an input portaled out of its template', async () => {
+        const {onClick, onSelect} = renderCustomItem(
+          createPortal(createElement('input', {'aria-label': 'portaled'}), document.body),
+        );
+        const input = screen.getByRole('textbox', {name: 'portaled'});
+
+        act(() => input.focus());
+        await userEvent.setup().type(input, 'a b', {skipClick: true});
+
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(input).to.have.value('a b');
+      });
+    });
+
+    describe('custom element with portaled content', () => {
+      const renderCustomItem = (useMouseUp = false) => {
+        const onClick = vi.fn();
+        const onMouseUp = vi.fn();
+        const onSelect = vi.fn();
+        renderList({
+          useMouseUp,
+          onSelect,
+          data: [
+            {
+              key: 1,
+              rgItemType: List.ListProps.Type.CUSTOM,
+              onClick,
+              onMouseUp,
+              template: (
+                <span>
+                  <span>{'inline text'}</span>
+                  <button type='button'>{'inline button'}</button>
+                  {createPortal(<button type='button'>{'portal button'}</button>, document.body)}
+                </span>
+              ),
+            },
+          ],
+        });
+        return {onClick, onMouseUp, onSelect};
+      };
+
+      it.each(['inline text', 'inline button'])('should select item on click on %s', async text => {
+        const {onClick, onSelect} = renderCustomItem();
+        await userEvent.setup().click(screen.getByText(text));
+        expect(onClick, 'item onClick').toHaveBeenCalled();
+        expect(onSelect, 'list onSelect').toHaveBeenCalled();
+      });
+
+      it('should not select item on click inside a portal rendered by the template', async () => {
+        const {onClick, onSelect} = renderCustomItem();
+        await userEvent.setup().click(screen.getByText('portal button'));
+        expect(onClick, 'item onClick').not.toHaveBeenCalled();
+        expect(onSelect, 'list onSelect').not.toHaveBeenCalled();
+      });
+
+      it('should select item on mouseup on inline content in useMouseUp mode', async () => {
+        const {onMouseUp, onSelect} = renderCustomItem(true);
+        await userEvent.setup().click(screen.getByText('inline text'));
+        expect(onMouseUp, 'item onMouseUp').toHaveBeenCalled();
+        expect(onSelect, 'list onSelect').toHaveBeenCalled();
+      });
+
+      it('should not select item on mouseup inside a portal in useMouseUp mode', async () => {
+        const {onMouseUp, onSelect} = renderCustomItem(true);
+        await userEvent.setup().click(screen.getByText('portal button'));
+        expect(onMouseUp, 'item onMouseUp').not.toHaveBeenCalled();
+        expect(onSelect, 'list onSelect').not.toHaveBeenCalled();
+      });
+    });
+
     it('Should support disable property for custom elements', () => {
       renderList({
         data: [
@@ -328,19 +655,15 @@ describe('List', () => {
     }
 
     it('should scroll to active item on mount (virtualized)', () => {
-      const spy = vi.spyOn(VirtualizedList.prototype, 'scrollToRow');
-
       render(<List data={data} activeIndex={40} maxHeight={200} />);
 
-      expect(spy).toHaveBeenCalledWith(41);
+      expect(virtualizedListCalls.scrollToRow).toHaveBeenCalledWith({index: 41, align: 'center'});
     });
 
     it('should not scroll to active item on mount when disableScrollToActive is true (virtualized)', () => {
-      const spy = vi.spyOn(VirtualizedList.prototype, 'scrollToRow');
-
       render(<List data={data} activeIndex={40} maxHeight={200} disableScrollToActive />);
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(virtualizedListCalls.scrollToRow).not.toHaveBeenCalled();
     });
   });
 
@@ -416,7 +739,6 @@ describe('List', () => {
         },
       );
 
-      const spy = vi.spyOn(VirtualizedList.prototype, 'recomputeRowHeights');
       render(<List data={data} maxHeight={200} />);
 
       expect(mockObserve).toHaveBeenCalled();
@@ -425,7 +747,7 @@ describe('List', () => {
         observerCallback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver);
       });
 
-      expect(spy).toHaveBeenCalled();
+      expect(virtualizedListCalls.recomputeRowHeights).toHaveBeenCalled();
     });
 
     it('should not call recomputeRowHeights when already visible', () => {
@@ -442,19 +764,18 @@ describe('List', () => {
         },
       );
 
-      const spy = vi.spyOn(VirtualizedList.prototype, 'recomputeRowHeights');
       render(<List data={data} maxHeight={200} />);
 
       act(() => {
         observerCallback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver);
       });
-      spy.mockClear();
+      virtualizedListCalls.recomputeRowHeights.mockClear();
 
       act(() => {
         observerCallback([{isIntersecting: true} as IntersectionObserverEntry], {} as IntersectionObserver);
       });
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(virtualizedListCalls.recomputeRowHeights).not.toHaveBeenCalled();
     });
   });
 });
