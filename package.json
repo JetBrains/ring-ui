@@ -244,7 +244,7 @@
     "memoize-one": "^6.0.0",
     "postcss": "^8.5.33",
     "postcss-calc": "^10.1.1",
-    "postcss-font-family-system-ui": "^5.0.0",
+    "postcss-font-family-system-ui": "^6.0.0",
     "postcss-loader": "^8.2.2",
     "postcss-modules-values-replace": "^4.2.2",
     "postcss-preset-env": "^11.6.3",
