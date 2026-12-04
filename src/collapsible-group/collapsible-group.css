@@ -17,7 +17,7 @@
   background: var(--ring-content-background-color);
 }
 
-.expand:hover {
+.expand:has(.headerButton:hover) {
   border-color: var(--ring-border-hover-color);
 }
 
