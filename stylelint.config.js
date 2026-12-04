@@ -21,12 +21,7 @@ module.exports = {
         ignoreAtRules: ['value'],
       },
     ],
-    'selector-max-specificity': [
-      '0,3,0',
-      {
-        ignoreSelectors: [':global', ':local'],
-      },
-    ],
+    'selector-max-specificity': '0,3,0',
 
     // Disable a few rules temporarily, they should be re-enabled
     'font-family-no-missing-generic-family-keyword': null,
