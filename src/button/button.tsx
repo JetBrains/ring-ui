@@ -145,9 +145,7 @@ export class Button extends PureComponent<ButtonProps> {
             // two containers animated in opposite directions to animate mask by translate (keeps animating on busy JS thread)
             <div aria-hidden className={styles.loaderSweep}>
               <div className={styles.loaderSweepInner}>
-                <span className={classNames(styles.visibleButton, classes)} style={props.style}>
-                  {content}
-                </span>
+                <span className={classNames(styles.visibleButton, classes)}>{content}</span>
               </div>
             </div>
           )}
