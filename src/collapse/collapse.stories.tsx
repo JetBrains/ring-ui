@@ -219,7 +219,14 @@ WithControlledCollapseState.parameters = {
 };
 
 export const WrappedInShadowRoot = () => {
-  const styleSheet = createShadowRootStyleSheet(['.container', '.transition', '.summary', '.trigger', '.fade']);
+  const styleSheet = createShadowRootStyleSheet([
+    '.container',
+    '.transition',
+    '@media (prefers-reduced-motion: reduce)',
+    '.summary',
+    '.trigger',
+    '.fade',
+  ]);
 
   return (
     <ShadowRootWrap adoptedStyleSheets={[styleSheet]}>

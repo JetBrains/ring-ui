@@ -1,4 +1,5 @@
 import {render, screen} from '@testing-library/react';
+import {renderToStaticMarkup} from 'react-dom/server';
 
 import {configure} from '../global/configuration';
 import ContentEditable from './contenteditable';
@@ -16,6 +17,22 @@ describe('ContentEditable', () => {
   it('should pass other properties', () => {
     render(<ContentEditable className='test' />);
     expect(screen.getByRole('textbox')).to.have.class('test');
+  });
+
+  it('should render children without a DOM', () => {
+    vi.stubGlobal('document', undefined);
+
+    try {
+      const markup = renderToStaticMarkup(
+        <ContentEditable>
+          <b>{'bold'}</b>
+        </ContentEditable>,
+      );
+
+      expect(markup).to.include('<b>bold</b>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('should render children', () => {

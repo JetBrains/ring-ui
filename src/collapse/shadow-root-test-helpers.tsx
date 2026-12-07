@@ -6,12 +6,12 @@ export const createShadowRootStyleSheet = (ruleTitles: string[], ruleCount?: num
 
   for (const styleSheet of document.styleSheets) {
     if (styleSheet.cssRules.length === ruleCountLocal) {
-      const matchesArr = ruleTitles.map((rule, i) => Boolean(styleSheet.cssRules.item(i)?.cssText.includes(rule)));
+      const matchesArr = ruleTitles.map((rule, i) => Boolean(styleSheet.cssRules[i]?.cssText.includes(rule)));
 
       if (!matchesArr.includes(false)) {
         const newStyleSheet = new CSSStyleSheet();
         for (const cssRule of styleSheet.cssRules) {
-          newStyleSheet.insertRule(cssRule.cssText);
+          newStyleSheet.insertRule(cssRule.cssText, newStyleSheet.cssRules.length);
         }
         return newStyleSheet;
       }

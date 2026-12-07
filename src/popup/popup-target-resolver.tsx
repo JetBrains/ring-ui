@@ -1,0 +1,81 @@
+import {PureComponent, type ContextType, type ReactNode} from 'react';
+
+import {getPopupContainer, normalizePopupTarget, PopupTargetContext} from './popup.target';
+
+interface PopupTargetResolution {
+  target: string | Element | undefined;
+  container: Element | null | undefined;
+  cssPositioning?: boolean;
+}
+
+interface PopupTargetResolverProps {
+  target: string | Element | null | undefined;
+  children: (resolution: PopupTargetResolution) => ReactNode;
+}
+
+interface PopupTargetResolverState {
+  lookup: {target: string; container: Element | null} | null;
+}
+
+export default class PopupTargetResolver extends PureComponent<PopupTargetResolverProps, PopupTargetResolverState> {
+  state: PopupTargetResolverState = {lookup: null};
+
+  componentDidMount() {
+    this.updateLookup();
+  }
+
+  componentDidUpdate() {
+    this.updateLookup();
+  }
+
+  static contextType = PopupTargetContext;
+
+  declare context: ContextType<typeof PopupTargetContext>;
+
+  private getTarget() {
+    return this.props.target || normalizePopupTarget(this.context);
+  }
+
+  private getCssPositioning() {
+    return typeof this.context === 'string' || this.context instanceof Element
+      ? undefined
+      : this.context?.cssPositioning;
+  }
+
+  private getResolvedContainer(target: string | Element | undefined) {
+    if (target instanceof Element) {
+      return target;
+    }
+    if (typeof target === 'string' && this.state.lookup?.target === target) {
+      return this.state.lookup.container;
+    }
+    return undefined;
+  }
+
+  private updateLookup() {
+    const target = this.getTarget();
+
+    if (typeof target !== 'string') {
+      if (this.state.lookup) {
+        this.setState({lookup: null});
+      }
+      return;
+    }
+
+    const container = getPopupContainer(target);
+    if (this.state.lookup?.target !== target || this.state.lookup.container !== container) {
+      this.setState({lookup: {target, container}});
+    }
+  }
+
+  render() {
+    const target = this.getTarget();
+    const {children} = this.props;
+
+    return children({
+      target,
+      container: this.getResolvedContainer(target),
+      cssPositioning: this.getCssPositioning(),
+    });
+  }
+}

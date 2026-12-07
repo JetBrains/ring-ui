@@ -10,7 +10,7 @@ import {COLLAPSE_CONTENT_CONTAINER_TEST_ID, COLLAPSE_CONTENT_TEST_ID} from './co
 import {Collapse} from './collapse';
 import {CollapseContent} from './collapse-content';
 import {CollapseControl} from './collapse-control';
-import {ShadowRootWrap} from './shadow-root-test-helpers';
+import {createShadowRootStyleSheet, ShadowRootWrap} from './shadow-root-test-helpers';
 
 import type * as globalDom from '../global/dom';
 
@@ -107,6 +107,22 @@ function renderComponent(
 }
 
 describe('<Collapse />', () => {
+  it('should preserve stylesheet rule order when copying it', () => {
+    const style = document.createElement('style');
+    style.textContent = '.first {color: red} .second {color: blue}';
+    document.head.append(style);
+
+    try {
+      const styleSheet = createShadowRootStyleSheet(['.first', '.second']);
+      const rules = Array.from(styleSheet.cssRules, rule => rule.cssText);
+
+      expect(rules[0]).to.include('.first');
+      expect(rules[1]).to.include('.second');
+    } finally {
+      style.remove();
+    }
+  });
+
   it('should be able to expand and collapse', async () => {
     renderComponent();
     const button = screen.getByRole('button', {name: 'Show text'});

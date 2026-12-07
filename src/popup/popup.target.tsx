@@ -1,11 +1,14 @@
 import {createContext, type HTMLAttributes, type Ref, type ReactNode} from 'react';
 
-interface ComplexConfig {
+export interface ComplexConfig {
   target: string | Element | undefined;
   cssPositioning?: boolean;
 }
 
 export const PopupTargetContext = createContext<string | Element | undefined | ComplexConfig>(undefined);
+
+export const getPopupContainer = (target: string | Element) =>
+  typeof target === 'string' ? document.querySelector(`[data-portaltarget=${target}]`) : target;
 export interface PopupTargetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   ref?: Ref<HTMLDivElement>;
   id: string;

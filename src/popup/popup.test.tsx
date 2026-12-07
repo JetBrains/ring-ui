@@ -4,7 +4,7 @@ import {expect} from 'vitest';
 
 import {getRect, getStyles} from '../global/dom';
 import simulateCombo from '../../test-helpers/simulate-combo';
-import Popup, {PopupTarget, type PopupAttrs} from './popup';
+import Popup, {PopupTarget, PopupTargetContext, type PopupAttrs} from './popup';
 import {MinWidth} from './popup.consts';
 
 describe('Popup', () => {
@@ -59,6 +59,55 @@ describe('Popup', () => {
 
       expect(target?.contains(screen.getByTestId('ring-popup'))).to.be.true;
       expect(onMount).toHaveBeenCalledTimes(1);
+    });
+
+    it('should move between context targets when Popup props stay stable', () => {
+      const targetA = <div data-portaltarget='popup-test-target-a' />;
+      const targetB = <div data-portaltarget='popup-test-target-b' />;
+      const renderInContextTarget = (targetId: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {targetA}
+          {targetB}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget('popup-test-target-a'));
+      const firstTarget = container.querySelector('[data-portaltarget=popup-test-target-a]');
+      const secondTarget = container.querySelector('[data-portaltarget=popup-test-target-b]');
+      const popup = screen.getByTestId('ring-popup');
+
+      expect(firstTarget?.contains(popup)).to.be.true;
+
+      rerender(renderInContextTarget('popup-test-target-b'));
+      const movedPopup = screen.getByTestId('ring-popup');
+
+      expect(secondTarget?.contains(movedPopup)).to.be.true;
+      expect(firstTarget?.contains(movedPopup)).to.be.false;
+    });
+
+    it('should resolve a context target that appears after the initial render', () => {
+      const target = <div data-portaltarget='popup-test-target-appearing' />;
+      const renderInContextTarget = (targetId?: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {target}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget());
+
+      expect(screen.getByTestId('ring-popup').closest('[data-portaltarget]')?.parentElement).to.equal(document.body);
+
+      rerender(renderInContextTarget('popup-test-target-appearing'));
+
+      expect(
+        container
+          .querySelector('[data-portaltarget=popup-test-target-appearing]')
+          ?.contains(screen.getByTestId('ring-popup')),
+      ).to.be.true;
     });
 
     it('should fall back to body if the target is not in the DOM', () => {
