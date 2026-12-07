@@ -46,7 +46,7 @@ describe('ContentEditable', () => {
 
   it('should not use Trusted Types policy', () => {
     const trustedTypePolicy = {
-      createHTML: vi.fn((html: string) => html),
+      createHTML: vi.fn((html: string) => html as TrustedHTML),
     };
 
     configure({trustedTypePolicy});

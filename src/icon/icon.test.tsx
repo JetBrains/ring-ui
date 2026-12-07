@@ -41,7 +41,7 @@ describe('Icon', () => {
   it('should apply configured Trusted Types policy to SVG strings', () => {
     const glyph = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"><path d="M0 0"/></svg>';
     const trustedTypePolicy = {
-      createHTML: vi.fn((html: string) => html),
+      createHTML: vi.fn((html: string) => html as TrustedHTML),
     };
 
     configure({trustedTypePolicy});
@@ -58,7 +58,7 @@ describe('Icon', () => {
   it('should call Trusted Types policy once per glyph', () => {
     const glyph = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"><path d="M1 1"/></svg>';
     const trustedTypePolicy = {
-      createHTML: vi.fn((html: string) => html),
+      createHTML: vi.fn((html: string) => html as TrustedHTML),
     };
 
     configure({trustedTypePolicy});
