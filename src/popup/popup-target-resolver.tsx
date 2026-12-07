@@ -1,6 +1,6 @@
 import {PureComponent, type ContextType, type ReactNode} from 'react';
 
-import {getPopupContainer, normalizePopupTarget, PopupTargetContext} from './popup.target';
+import {getPopupContainer, isPopupTargetElement, normalizePopupTarget, PopupTargetContext} from './popup.target';
 
 interface PopupTargetResolution {
   target: string | Element | undefined;
@@ -37,13 +37,13 @@ export default class PopupTargetResolver extends PureComponent<PopupTargetResolv
   }
 
   private getCssPositioning() {
-    return typeof this.context === 'string' || this.context instanceof Element
+    return typeof this.context === 'string' || isPopupTargetElement(this.context)
       ? undefined
       : this.context?.cssPositioning;
   }
 
   private getResolvedContainer(target: string | Element | undefined) {
-    if (target instanceof Element) {
+    if (isPopupTargetElement(target)) {
       return target;
     }
     if (typeof target === 'string' && this.state.lookup?.target === target) {

@@ -17,7 +17,7 @@ import TabTrap from '../tab-trap/tab-trap';
 import {getConfiguration} from '../global/configuration';
 import position, {type PositionStyles} from './position';
 import {DEFAULT_DIRECTIONS, Dimension, Directions, Display, MaxHeight, MinWidth} from './popup.consts';
-import {getPopupContainer, PopupTargetContext, PopupTarget} from './popup.target';
+import {getPopupContainer, isPopupTargetElement, PopupTargetContext, PopupTarget} from './popup.target';
 import PopupTargetResolver from './popup-target-resolver';
 import {setCSSAnchorPositioning, supportsCSSAnchorPositioning} from './position-css';
 import {ThemeContext, WithThemeClasses} from '../global/theme';
@@ -201,7 +201,7 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
   getContainer() {
     const target = this.props.target || this.ringPopupTarget;
     // String targets are resolved by PopupTargetResolver after the target has committed.
-    return target instanceof Element ? target : this.portalContainer;
+    return isPopupTargetElement(target) ? target : this.portalContainer;
   }
 
   position() {

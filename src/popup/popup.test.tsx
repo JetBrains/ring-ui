@@ -5,6 +5,7 @@ import {expect} from 'vitest';
 import {getRect, getStyles} from '../global/dom';
 import simulateCombo from '../../test-helpers/simulate-combo';
 import Popup, {PopupTarget, PopupTargetContext, type PopupAttrs} from './popup';
+import PopupTargetResolver from './popup-target-resolver';
 import {MinWidth} from './popup.consts';
 
 describe('Popup', () => {
@@ -27,6 +28,27 @@ describe('Popup', () => {
     const targetNode = document.createElement('div');
     renderPopup({target: targetNode});
     expect(getByTestId(targetNode, 'ring-popup')).to.exist;
+  });
+
+  it('should resolve target elements from another document', () => {
+    const targetNode = {nodeType: 1} as Element;
+    let resolvedTarget: string | Element | undefined;
+    let resolvedContainer: Element | null | undefined;
+
+    render(
+      <PopupTargetContext value={targetNode}>
+        <PopupTargetResolver target={undefined}>
+          {({target, container}) => {
+            resolvedTarget = target;
+            resolvedContainer = container;
+            return null;
+          }}
+        </PopupTargetResolver>
+      </PopupTargetContext>,
+    );
+
+    expect(resolvedTarget).to.equal(targetNode);
+    expect(resolvedContainer).to.equal(targetNode);
   });
 
   describe('string target', () => {
