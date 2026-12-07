@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {beforeEach} from 'vitest';
 
 import simulateCombo from '../../test-helpers/simulate-combo';
+import Caret from '../caret/caret';
 import {type QueryAssistSuggestion} from './query-assist-suggestions';
 import QueryAssist, {
   type QueryAssistAttrs,
@@ -154,6 +155,14 @@ describe('Query Assist', () => {
 
       const queryAssist = screen.getByTestId('ring-query-assist');
       expect(getByRole(queryAssist, 'textbox')).to.not.equal(document.activeElement);
+    });
+
+    it('should keep the initial caret after the first content sync', async () => {
+      renderQueryAssist();
+      await waitForSetStateCallbacks();
+
+      const input = getByRole(screen.getByTestId('ring-query-assist'), 'textbox');
+      expect(new Caret(input).getPosition({avoidFocus: true})).to.equal(testQueryLength);
     });
   });
 

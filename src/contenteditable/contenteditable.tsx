@@ -33,18 +33,14 @@ class ContentEditableBase extends Component<Omit<ContentEditableBaseProps, '__ht
   componentDidMount() {
     // The server output renders children inline; only the client needs the detached portal container.
     this.container = document.createElement('div');
-    this.isInitialClientSync = true;
+    // Empty portal content is already current; only a non-empty initial sync should notify consumers.
+    this.html = '';
     this.setState({isClient: true});
   }
 
   componentDidUpdate(prevProps: ContentEditableBaseProps) {
     const prevHtml = this.html ?? '';
     const contentChanged = this.syncContent();
-
-    if (this.isInitialClientSync) {
-      this.isInitialClientSync = false;
-      return;
-    }
 
     if (contentChanged || prevProps.disabled !== this.props.disabled) {
       this.props.onComponentUpdate({...prevProps, __html: prevHtml});
@@ -53,7 +49,6 @@ class ContentEditableBase extends Component<Omit<ContentEditableBaseProps, '__ht
 
   // Children are rendered here and cloned into the editable node, so React never reconciles user-edited DOM
   container: HTMLDivElement | null = null;
-  private isInitialClientSync = false;
   node: HTMLDivElement | null = null;
   html: string | null = null;
 
