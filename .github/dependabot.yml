@@ -11,9 +11,14 @@ updates:
   open-pull-requests-limit: 20
   versioning-strategy: increase
   # Jest 30.5 breaks Storybook test-runner: https://github.com/storybookjs/storybook/pull/36140
+  # eslint-plugin-unicorn 80+ requires ESLint >=10.4, while the project is on ESLint 9.
+  # Ignore its major bumps until ESLint and the whole ESLint plugin set are migrated together.
   ignore:
     - dependency-name: "jest"
     - dependency-name: "jest-environment-jsdom"
+    - dependency-name: "eslint-plugin-unicorn"
+      update-types:
+        - "version-update:semver-major"
   groups:
     storybook:
       patterns:

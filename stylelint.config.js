@@ -5,7 +5,7 @@ module.exports = {
     '@csstools/stylelint-no-at-nest-rule': true,
     'selector-class-pattern': null,
     'selector-max-id': null,
-    '@stylistic/max-empty-lines': 1,
+    '@stylistic/scss/max-empty-lines': 1,
     'max-nesting-depth': null,
     'scss/selector-no-redundant-nesting-selector': null,
     'scss/load-no-partial-leading-underscore': null,
@@ -22,12 +22,7 @@ module.exports = {
         ignoreAtRules: ['value'],
       },
     ],
-    'selector-max-specificity': [
-      '0,3,0',
-      {
-        ignoreSelectors: [':global', ':local'],
-      },
-    ],
+    'selector-max-specificity': '0,3,0',
 
     // Disable a few rules temporarily, they should be re-enabled
     'font-family-no-missing-generic-family-keyword': null,
