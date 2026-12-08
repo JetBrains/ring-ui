@@ -270,6 +270,21 @@ describe('List', () => {
       expect(screen.queryByText('Old 1')).not.to.exist;
     });
 
+    it('should support mounting an active list in a detached element', () => {
+      const data = [
+        {key: 0, label: 'Item 0'},
+        {key: 1, label: 'Item 1'},
+      ];
+      const container = document.createElement('div');
+      const root = createRoot(container);
+
+      act(() => root.render(<List data={data} activeIndex={0} renderOptimization={false} />));
+
+      expect(container.querySelector('[aria-selected="true"]')).to.exist;
+
+      act(() => root.unmount());
+    });
+
     it('should re-render the active row on keyboard navigation', () => {
       const data = [
         {key: 0, label: 'Item 0'},
