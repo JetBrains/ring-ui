@@ -40,7 +40,7 @@ export interface DialogProps extends Partial<TabTrapProps> {
   // onCloseAttempt is a common callback for ESC pressing and overlay clicking.
   onCloseAttempt: (event: React.MouseEvent<HTMLElement> | KeyboardEvent) => void;
   showCloseButton: boolean;
-  shortcutOptions: ShortcutsScopeOptions;
+  shortcutOptions?: ShortcutsScopeOptions;
   closeButtonTitle?: string;
   movable?: boolean;
   resizable?: boolean;
@@ -68,7 +68,6 @@ export default class Dialog extends PureComponent<DialogProps, DialogState> {
     showCloseButton: false,
     movable: true,
     resizable: true,
-    shortcutOptions: {modal: false},
     trapFocus: false,
     autoFocusFirst: true,
     native: true,
@@ -286,14 +285,21 @@ export default class Dialog extends PureComponent<DialogProps, DialogState> {
       dense,
       shortcutOptions,
       native,
+      modal,
       movable,
       resizable,
     } = this.props;
     const shortcutsMap = this.getShortcutsMap();
+    const resolvedShortcutOptions = shortcutOptions ?? {modal: !native || modal};
 
     return (
       <>
-        <Shortcuts disabled={!show} map={shortcutsMap} scope={this.state.shortcutsScope} options={shortcutOptions} />
+        <Shortcuts
+          disabled={!show}
+          map={shortcutsMap}
+          scope={this.state.shortcutsScope}
+          options={resolvedShortcutOptions}
+        />
         {(onOverlayClick !== noop || onCloseAttempt !== noop) && (
           <div
             // click handler is duplicated in close button

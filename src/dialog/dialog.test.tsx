@@ -6,6 +6,7 @@ import Dialog from './dialog';
 import {resizeGeometry} from './dialog-geometry';
 import Island, {Content, Header} from '../island/island';
 import Shortcuts from '../shortcuts/shortcuts';
+import simulateCombo from '../../test-helpers/simulate-combo';
 
 const dialogRect = {
   left: 100,
@@ -344,6 +345,58 @@ describe('Dialog', () => {
     fireEvent.keyDown(document.documentElement, {which: 27});
 
     expect(escSpy).toHaveBeenCalled();
+  });
+
+  it('should block shortcuts of outer scopes while shown by default', () => {
+    const outerSpy = vi.fn();
+    render(
+      <>
+        <Shortcuts map={{enter: outerSpy}} scope='outer' />
+        <Dialog show />
+      </>,
+    );
+    simulateCombo('enter');
+
+    expect(outerSpy).not.toHaveBeenCalled();
+  });
+
+  it('should block shortcuts of outer scopes in a portal dialog by default', () => {
+    const outerSpy = vi.fn();
+    render(
+      <>
+        <Shortcuts map={{enter: outerSpy}} scope='outer' />
+        <Dialog show native={false} />
+      </>,
+    );
+    simulateCombo('enter');
+
+    expect(outerSpy).not.toHaveBeenCalled();
+  });
+
+  it('should let shortcuts of outer scopes through a non-modal dialog', () => {
+    const outerSpy = vi.fn();
+    render(
+      <>
+        <Shortcuts map={{enter: outerSpy}} scope='outer' />
+        <Dialog show modal={false} />
+      </>,
+    );
+    simulateCombo('enter');
+
+    expect(outerSpy).toHaveBeenCalled();
+  });
+
+  it('should respect explicit shortcutOptions', () => {
+    const outerSpy = vi.fn();
+    render(
+      <>
+        <Shortcuts map={{enter: outerSpy}} scope='outer' />
+        <Dialog show shortcutOptions={{modal: false}} />
+      </>,
+    );
+    simulateCombo('enter');
+
+    expect(outerSpy).toHaveBeenCalled();
   });
 
   it('should mount the focus trap inside a native dialog that requests it', () => {
