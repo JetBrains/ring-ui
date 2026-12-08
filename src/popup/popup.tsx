@@ -426,7 +426,7 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
         {theme => (
           <WithThemeClasses theme={theme.theme}>
             {themeClasses => (
-              <PopupTargetResolver target={this.props.target}>
+              <PopupTargetResolver target={this.props.target} onResolvedTargetChange={this._redraw}>
                 {({target, container, cssPositioning}) => {
                   this.ringPopupTarget = target;
                   this.cssPositioningFromContext = cssPositioning;

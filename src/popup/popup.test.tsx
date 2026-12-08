@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {render, screen, fireEvent, getByTestId} from '@testing-library/react';
+import {act, render, screen, fireEvent, getByTestId} from '@testing-library/react';
 import {expect} from 'vitest';
 
 import {getRect, getStyles} from '../global/dom';
@@ -107,6 +107,40 @@ describe('Popup', () => {
 
       expect(secondTarget?.contains(movedPopup)).to.be.true;
       expect(firstTarget?.contains(movedPopup)).to.be.false;
+    });
+
+    it('should redraw an open popup when a context target changes', async () => {
+      const position = vi.spyOn(Popup.prototype, 'position');
+      const targetA = <div data-portaltarget='popup-test-target-redraw-a' />;
+      const targetB = <div data-portaltarget='popup-test-target-redraw-b' />;
+      const renderInContextTarget = (targetId: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {targetA}
+          {targetB}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget('popup-test-target-redraw-a'));
+      const firstTarget = container.querySelector('[data-portaltarget=popup-test-target-redraw-a]');
+      const secondTarget = container.querySelector('[data-portaltarget=popup-test-target-redraw-b]');
+      const popup = screen.getByTestId('ring-popup');
+
+      expect(firstTarget?.contains(popup)).to.be.true;
+      position.mockClear();
+
+      rerender(renderInContextTarget('popup-test-target-redraw-b'));
+
+      await act(async () => {});
+      const movedPopup = screen.getByTestId('ring-popup');
+      expect(secondTarget?.contains(movedPopup)).to.be.true;
+
+      await act(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      });
+
+      expect(position).toHaveBeenCalled();
     });
 
     it('should resolve a context target that appears after the initial render', () => {

@@ -11,6 +11,7 @@ interface PopupTargetResolution {
 interface PopupTargetResolverProps {
   target: string | Element | null | undefined;
   children: (resolution: PopupTargetResolution) => ReactNode;
+  onResolvedTargetChange?: () => void;
 }
 
 interface PopupTargetResolverState {
@@ -24,8 +25,13 @@ export default class PopupTargetResolver extends PureComponent<PopupTargetResolv
     this.updateLookup();
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps: PopupTargetResolverProps, prevState: PopupTargetResolverState) {
     this.updateLookup();
+
+    if (this.props.onResolvedTargetChange && (this.props !== prevProps || this.state !== prevState)) {
+      // A context-only target change does not update the Popup PureComponent itself.
+      this.props.onResolvedTargetChange();
+    }
   }
 
   static contextType = PopupTargetContext;
