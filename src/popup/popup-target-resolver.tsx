@@ -18,21 +18,42 @@ interface PopupTargetResolverState {
   lookup: {target: string; container: Element | null} | null;
 }
 
+function isSameResolution(first: PopupTargetResolution, second: PopupTargetResolution) {
+  return (
+    first.target === second.target &&
+    first.container === second.container &&
+    first.cssPositioning === second.cssPositioning
+  );
+}
+
 export default class PopupTargetResolver extends PureComponent<PopupTargetResolverProps, PopupTargetResolverState> {
   state: PopupTargetResolverState = {lookup: null};
 
   componentDidMount() {
     this.updateLookup();
+
+    const target = this.getTarget();
+    let container: Element | null | undefined;
+    if (isPopupTargetElement(target)) {
+      container = target;
+    } else if (typeof target === 'string') {
+      container = getPopupContainer(target);
+    }
+
+    this.lastNotifiedResolution = {target, container, cssPositioning: this.getCssPositioning()};
   }
 
-  componentDidUpdate(prevProps: PopupTargetResolverProps, prevState: PopupTargetResolverState) {
+  componentDidUpdate() {
     this.updateLookup();
 
-    if (this.props.onResolvedTargetChange && (this.props !== prevProps || this.state !== prevState)) {
-      // A context-only target change does not update the Popup PureComponent itself.
-      this.props.onResolvedTargetChange();
+    const resolution = this.getResolution();
+    if (this.lastNotifiedResolution == null || !isSameResolution(resolution, this.lastNotifiedResolution)) {
+      this.lastNotifiedResolution = resolution;
+      this.props.onResolvedTargetChange?.();
     }
   }
+
+  private lastNotifiedResolution?: PopupTargetResolution;
 
   static contextType = PopupTargetContext;
 
@@ -58,6 +79,15 @@ export default class PopupTargetResolver extends PureComponent<PopupTargetResolv
     return undefined;
   }
 
+  private getResolution(): PopupTargetResolution {
+    const target = this.getTarget();
+    return {
+      target,
+      container: this.getResolvedContainer(target),
+      cssPositioning: this.getCssPositioning(),
+    };
+  }
+
   private updateLookup() {
     const target = this.getTarget();
 
@@ -75,13 +105,7 @@ export default class PopupTargetResolver extends PureComponent<PopupTargetResolv
   }
 
   render() {
-    const target = this.getTarget();
     const {children} = this.props;
-
-    return children({
-      target,
-      container: this.getResolvedContainer(target),
-      cssPositioning: this.getCssPositioning(),
-    });
+    return children(this.getResolution());
   }
 }

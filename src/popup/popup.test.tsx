@@ -141,6 +141,22 @@ describe('Popup', () => {
       });
 
       expect(position).toHaveBeenCalled();
+
+      const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      // The target move can produce a finite display-state transition. Verify that redraws
+      // settle instead of continuing on every frame.
+      await act(async () => {
+        await nextFrame();
+        await nextFrame();
+        await nextFrame();
+      });
+      const callCount = position.mock.calls.length;
+
+      await act(async () => {
+        await nextFrame();
+      });
+
+      expect(position.mock.calls.length).to.equal(callCount);
     });
 
     it('should resolve a context target that appears after the initial render', () => {
