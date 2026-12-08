@@ -618,7 +618,7 @@ describe('<Collapse />', () => {
 
       unmount();
 
-      expect(disconnectMock).to.toHaveBeenCalledTimes(1);
+      expect(disconnectMock).toHaveBeenCalledTimes(1);
     });
 
     it('expect to work from inside shadowroot', async () => {
@@ -654,7 +654,7 @@ describe('<Collapse />', () => {
 
       unmount();
 
-      expect(disconnectMock).to.toHaveBeenCalledTimes(1);
+      expect(disconnectMock).toHaveBeenCalledTimes(1);
     });
   });
 });
