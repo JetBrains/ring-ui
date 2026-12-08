@@ -53,7 +53,14 @@ function getPublishedActiveItemId() {
 const virtualizedListCalls = vi.hoisted(() => ({
   scrollToRow: vi.fn(),
   recomputeRowHeights: vi.fn(),
+  onScroll: vi.fn(),
 }));
+
+interface ScrollMetrics {
+  clientHeight: number;
+  scrollHeight: number;
+  scrollTop: number;
+}
 
 // Wrap the real List so tests can observe the imperative calls while the rows still render.
 vi.mock('react-virtualized', async () => {
@@ -67,6 +74,8 @@ vi.mock('react-virtualized', async () => {
 
   const InstrumentedList = forwardRef(function InstrumentedList(props: Record<string, unknown>, ref) {
     const innerRef = useRef<VirtualizedListHandle | null>(null);
+    const onScroll = props.onScroll as ((metrics: ScrollMetrics) => void) | undefined;
+    virtualizedListCalls.onScroll.mockImplementation(metrics => onScroll?.(metrics));
     const handle = useRef<VirtualizedListHandle>({
       scrollToRow(params) {
         virtualizedListCalls.scrollToRow(params);
@@ -93,6 +102,7 @@ describe('List', () => {
     autoSizer.width = 800;
     virtualizedListCalls.scrollToRow.mockClear();
     virtualizedListCalls.recomputeRowHeights.mockClear();
+    virtualizedListCalls.onScroll.mockClear();
   });
 
   const renderList = (props: ListAttrs) => render(<List renderOptimization={false} {...props} />);
@@ -249,6 +259,36 @@ describe('List', () => {
       act(() => simulateCombo('down'));
 
       expect(screen.getByRole('row', {selected: true})).to.have.text('Item 1');
+    });
+
+    it('should not publish an active item id when only other rows are rendered', () => {
+      const data = Array.from({length: 50}, (_, index) => ({key: index, label: `Item ${index}`}));
+      // jsdom has no layout, so give virtualized rows a non-zero height and keep item 40
+      // outside the first viewport and its overscan.
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+
+      const {container} = render(
+        <ActiveItemContext.Provider>
+          <ActiveItemIdProbe />
+          <List data={data} activeIndex={40} disableScrollToActive maxHeight={200} />
+        </ActiveItemContext.Provider>,
+      );
+
+      expect(getPublishedActiveItemId()).to.be.undefined;
+      expect(container.querySelector('[id*=":40"]')).to.not.exist;
+    });
+
+    it('should use the virtualized scroll metrics to detect the bottom', async () => {
+      const onScrollToBottom = vi.fn();
+      const data = Array.from({length: 50}, (_, index) => ({key: index, label: `Item ${index}`}));
+      render(<List data={data} maxHeight={200} onScrollToBottom={onScrollToBottom} />);
+
+      await act(async () => {
+        virtualizedListCalls.onScroll({clientHeight: 200, scrollHeight: 300, scrollTop: 150});
+        await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      });
+
+      expect(onScrollToBottom).toHaveBeenCalledOnce();
     });
   });
 

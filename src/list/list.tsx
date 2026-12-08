@@ -120,7 +120,7 @@ export interface ListState<T = unknown> {
   scrolling: boolean;
   hasOverflow: boolean;
   scrolledToBottom: boolean;
-  /** True once the virtualized list has rendered rows, i.e. an active item id resolves to an element. */
+  /** True once the virtualized list has rendered rows. */
   rowsRendered: boolean;
 }
 
@@ -211,6 +211,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
 
   componentDidMount() {
     this.unmounted = false;
+    this.syncActiveRowRendered();
     if (
       (this.props.activeIndex === null || this.props.activeIndex === undefined) &&
       shouldActivateFirstItem(this.props)
@@ -241,6 +242,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   }
 
   componentDidUpdate(prevProps: ListProps<T>, prevState: ListState<T>) {
+    this.syncActiveRowRendered();
     if (this.virtualizedList && prevProps.data !== this.props.data) {
       this.virtualizedList.recomputeRowHeights();
     }
@@ -269,6 +271,9 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     this.intersectionObserver?.disconnect();
     this.unmounted = true;
   }
+
+  static contextType = ActiveItemContext.UpdateContext;
+  declare context: React.ContextType<typeof ActiveItemContext.UpdateContext>;
 
   scheduleScrollListener = scheduleRAF();
 
@@ -468,13 +473,16 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     return this.props.compact ? Dimension.COMPACT_ITEM_HEIGHT : Dimension.ITEM_HEIGHT;
   }
 
-  scrollEndHandler = () =>
+  scrollEndHandler = (scroll?: {clientHeight: number; scrollHeight: number; scrollTop: number}) =>
     this.scheduleScrollListener(() => {
       const innerContainer = this.inner;
-      if (innerContainer) {
-        const maxScrollingPosition = innerContainer.scrollHeight;
+      if (innerContainer || scroll) {
+        const maxScrollingPosition = scroll?.scrollHeight ?? innerContainer?.scrollHeight ?? 0;
         const sensitivity = this.defaultItemHeight() / 2;
-        const currentScrollingPosition = innerContainer.scrollTop + innerContainer.clientHeight + sensitivity;
+        const currentScrollingPosition =
+          (scroll?.scrollTop ?? innerContainer?.scrollTop ?? 0) +
+          (scroll?.clientHeight ?? innerContainer?.clientHeight ?? 0) +
+          sensitivity;
         const scrolledToBottom = maxScrollingPosition > 0 && currentScrollingPosition >= maxScrollingPosition;
         if (!this.unmounted) {
           this.setState({scrolledToBottom});
@@ -512,6 +520,18 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     }
     this.checkOverflow();
   };
+
+  private publishedActiveItemId: string | undefined;
+
+  private syncActiveRowRendered() {
+    const activeItemId = this.getId(this.state.activeItem);
+    const nextActiveItemId =
+      activeItemId != null && document.getElementById(activeItemId) != null ? activeItemId : undefined;
+    if (nextActiveItemId !== this.publishedActiveItemId) {
+      this.publishedActiveItemId = nextActiveItemId;
+      this.context?.(nextActiveItemId);
+    }
+  }
 
   checkOverflow = () => {
     if (this.inner) {
@@ -779,38 +799,26 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     const classes = classNames(styles.list, this.props.className);
 
     return (
-      <>
-        <ActiveItemContext.Updater
-          value={this.getId(this.state.activeItem)}
-          skipUpdate={
-            this.props.hidden ||
-            !isActivatable(this.state.activeItem) ||
-            // Before the virtualized list renders rows there is no element for this id yet, and
-            // aria-activedescendant would point at a non-existent element.
-            (this.props.renderOptimization && !this.state.rowsRendered)
-          }
-        />
-        <div
-          id={this.props.id}
-          ref={this.containerRef}
-          className={classes}
-          onMouseOut={this.props.onMouseOut}
-          onBlur={this.props.onMouseOut}
-          data-test='ring-list'
-        >
-          {this.props.shortcuts && (
-            <Shortcuts
-              map={this.props.shortcutsMap ? {...this.shortcutsMap, ...this.props.shortcutsMap} : this.shortcutsMap}
-              scope={this.shortcutsScope}
-            />
-          )}
-          {this.props.renderOptimization
-            ? this.renderVirtualized(maxHeight, rowCount)
-            : this.renderSimple(maxHeight, rowCount)}
-          {this.state.hasOverflow && !this.state.scrolledToBottom && <div className={styles.fade} style={fadeStyles} />}
-          {hint && <ListHint label={hint} />}
-        </div>
-      </>
+      <div
+        id={this.props.id}
+        ref={this.containerRef}
+        className={classes}
+        onMouseOut={this.props.onMouseOut}
+        onBlur={this.props.onMouseOut}
+        data-test='ring-list'
+      >
+        {this.props.shortcuts && (
+          <Shortcuts
+            map={this.props.shortcutsMap ? {...this.shortcutsMap, ...this.props.shortcutsMap} : this.shortcutsMap}
+            scope={this.shortcutsScope}
+          />
+        )}
+        {this.props.renderOptimization
+          ? this.renderVirtualized(maxHeight, rowCount)
+          : this.renderSimple(maxHeight, rowCount)}
+        {this.state.hasOverflow && !this.state.scrolledToBottom && <div className={styles.fade} style={fadeStyles} />}
+        {hint && <ListHint label={hint} />}
+      </div>
     );
   }
 }

@@ -1056,6 +1056,10 @@ export default class Select<T = unknown> extends Component<SelectProps<T>, Selec
   };
 
   _listSelectAllHandler = (isSelectAll = true) => {
+    if (this.props.disabled) {
+      return;
+    }
+
     const isItem = (item: SelectItem<T>) => List.isItemType(List.ListProps.Type.ITEM, item);
     const isCustomItem = (item: SelectItem<T>) => List.isItemType(List.ListProps.Type.CUSTOM, item);
 
