@@ -83,6 +83,7 @@ export interface PopupProps extends BasePopupProps {
 
 interface PopupState {
   display: Display;
+  deferTargetLookup: boolean;
   client?: boolean;
   direction?: Directions;
 }
@@ -120,10 +121,16 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
 
   state: PopupState = {
     display: Display.SHOWING,
+    deferTargetLookup: false,
   };
 
   componentDidMount() {
-    if (!this.props.hidden) {
+    if (this.props.hidden) {
+      const target = this.props.target || this.ringPopupTarget;
+      if (typeof target === 'string' && getPopupContainer(target) === null) {
+        this.setState({deferTargetLookup: true});
+      }
+    } else {
       this._setListenersEnabled(true);
     }
   }
@@ -136,6 +143,10 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
       }
 
       this._redraw();
+    }
+
+    if (prevState.deferTargetLookup && !hidden) {
+      this.setState({deferTargetLookup: false});
     }
 
     if (
@@ -431,7 +442,9 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
                   this.ringPopupTarget = target;
                   this.cssPositioningFromContext = cssPositioning;
                   this.portalContainer = container;
-                  const isContainerPending = typeof target === 'string' && container === undefined;
+                  const isContainerPending =
+                    typeof target === 'string' &&
+                    (container === undefined || (this.state.deferTargetLookup && container === null));
 
                   const classes = classNames(className, theme.passToPopups ? themeClasses : null, styles.popup, {
                     [styles.cssAnchoredPopup]: this.shouldUseCssPositioning(),

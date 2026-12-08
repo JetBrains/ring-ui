@@ -182,6 +182,47 @@ describe('Popup', () => {
       ).to.be.true;
     });
 
+    it('should defer a hidden popup until its target is resolved', async () => {
+      const mountCount = {effects: 0, refs: 0};
+
+      function Probe() {
+        useEffect(() => {
+          mountCount.effects += 1;
+        }, []);
+
+        return (
+          <div
+            ref={() => {
+              mountCount.refs += 1;
+            }}
+          >
+            {'Popup content'}
+          </div>
+        );
+      }
+
+      const renderCase = ({hidden, withTarget}: {hidden: boolean; withTarget: boolean}) => (
+        <>
+          <Popup hidden={hidden} keepMounted target='popup-test-target-hidden'>
+            <Probe />
+          </Popup>
+          {withTarget && <div data-portaltarget='popup-test-target-hidden' />}
+        </>
+      );
+
+      const {container, rerender} = render(renderCase({hidden: true, withTarget: false}));
+      expect(screen.queryByTestId('ring-popup')).to.not.exist;
+
+      rerender(renderCase({hidden: false, withTarget: true}));
+      await act(async () => {});
+
+      const target = container.querySelector('[data-portaltarget=popup-test-target-hidden]');
+      const popup = screen.getByTestId('ring-popup');
+      expect(target?.contains(popup)).to.be.true;
+      expect(mountCount.effects).to.equal(1);
+      expect(mountCount.refs).to.equal(1);
+    });
+
     it('should fall back to body if the target is not in the DOM', () => {
       renderPopup({target: 'missing-popup-test-target'});
       expect(screen.getByTestId('ring-popup').closest('[data-portaltarget]')?.parentElement).to.equal(document.body);
