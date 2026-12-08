@@ -524,9 +524,11 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   private publishedActiveItemId: string | undefined;
 
   private syncActiveRowRendered() {
-    const activeItemId = this.getId(this.state.activeItem);
-    const nextActiveItemId =
-      activeItemId != null && document.getElementById(activeItemId) != null ? activeItemId : undefined;
+    const activeItem = this.state.activeItem;
+    const activeItemId = this.props.hidden || !isActivatable(activeItem) ? undefined : this.getId(activeItem);
+    const domRoot = this.container?.getRootNode() as Document | DocumentFragment | null | undefined;
+    const activeRow = activeItemId != null && domRoot != null ? domRoot.getElementById(activeItemId) : null;
+    const nextActiveItemId = activeRow != null && this.container?.contains(activeRow) ? activeItemId : undefined;
     if (nextActiveItemId !== this.publishedActiveItemId) {
       this.publishedActiveItemId = nextActiveItemId;
       this.context?.(nextActiveItemId);

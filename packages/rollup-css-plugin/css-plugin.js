@@ -92,14 +92,17 @@ module.exports = function cssPlugin(options = {}) {
             cssModulesCache.set(filepath, json);
           },
           // Imported files are compiled and emitted by compileIfNeeded + depGraph, so css-modules must only
-          // expose their exported tokens, not inline their rules. postcss-modules prepends every entry of
-          // `loader.finalSources` into the importer's output; post-9 that list is read-only (backed by a
-          // private store and exposing no writable `sources`), so shadow the getter with an empty list.
+          // expose their exported tokens, not inline their rules. postcss-modules can prepend either
+          // `loader.finalSources` or `loader.finalSource`; both are read-only views of a private store,
+          // so shadow both getters with empty values.
           Loader: class CustomLoader extends FileSystemLoader {
             constructor(root, loaderPlugins, fileResolve) {
               // The loader factory passes fileSystem only to the default loader, so provide the built-in one.
               super(root, loaderPlugins, fileResolve, require('fs'));
-              Object.defineProperty(this, 'finalSources', {get: () => [], configurable: true});
+              Object.defineProperties(this, {
+                finalSources: {get: () => [], configurable: true},
+                finalSource: {get: () => '', configurable: true},
+              });
             }
           },
           resolve: async (file, importer) => {

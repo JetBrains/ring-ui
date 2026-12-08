@@ -2,6 +2,7 @@ import {act, createElement, StrictMode, useContext, type ReactNode} from 'react'
 import checkmarkIcon from '@jetbrains/icons/checkmark';
 import {createPortal} from 'react-dom';
 import {render, screen} from '@testing-library/react';
+import {createRoot} from 'react-dom/client';
 import userEvent from '@testing-library/user-event';
 
 import getUID from '../global/get-uid';
@@ -47,6 +48,23 @@ function ActiveItemIdProbe() {
 
 function getPublishedActiveItemId() {
   return screen.getByTestId('active-item-id').textContent || undefined;
+}
+
+function renderInShadowRoot(children: ReactNode) {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const shadowRoot = host.attachShadow({mode: 'open'});
+  const root = createRoot(shadowRoot);
+
+  act(() => root.render(children));
+
+  return {
+    shadowRoot,
+    unmount() {
+      act(() => root.unmount());
+      host.remove();
+    },
+  };
 }
 
 // Spies for the imperative methods List calls on its virtualized child.
@@ -276,6 +294,29 @@ describe('List', () => {
 
       expect(getPublishedActiveItemId()).to.be.undefined;
       expect(container.querySelector('[id*=":40"]')).to.not.exist;
+    });
+
+    it('should publish an active item id inside a shadow root', () => {
+      const data = [
+        {key: 0, label: 'Item 0'},
+        {key: 1, label: 'Item 1'},
+      ];
+
+      const {shadowRoot, unmount} = renderInShadowRoot(
+        <ActiveItemContext.Provider>
+          <ActiveItemIdProbe />
+          <List data={data} activeIndex={1} disableScrollToActive maxHeight={200} />
+        </ActiveItemContext.Provider>,
+      );
+
+      try {
+        const publishedId = shadowRoot.querySelector('[data-test="active-item-id"]')?.textContent;
+        expect(publishedId).to.be.a('string');
+        expect(shadowRoot.querySelector(`[id="${publishedId}"]`)).to.exist;
+        expect(document.getElementById(publishedId!)).to.be.null;
+      } finally {
+        unmount();
+      }
     });
 
     it('should use the virtualized scroll metrics to detect the bottom', async () => {
