@@ -31,6 +31,11 @@ export default {
   webpackFinal(config) {
     ringConfig.componentsPath.push(__dirname, path.resolve(__dirname, '../src'));
 
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      ...ringConfig.config.resolve.alias,
+    };
+
     config.module.rules = [
       ...ringConfig.config.module.rules,
       config.module.rules.find(rule => /react-docgen-loader\.js$/.test(rule.loader)),

@@ -2,7 +2,6 @@ import React, {useState, useEffect, useRef, use, type PropsWithChildren} from 'r
 import classNames from 'classnames';
 
 import dataTests from '../global/data-tests';
-import {getRect} from '../global/dom';
 import {parseCssDuration} from '../global/parse-css-duration';
 import {toPx} from './utils';
 import CollapseContext from './collapse-context';
@@ -96,13 +95,19 @@ export const CollapseContent: React.FC<PropsWithChildren<Props>> = ({
   }
 
   useEffect(() => {
-    if (contentRef.current) {
-      const observer = new ResizeObserver(() => {
-        setContentHeight(getRect(contentRef.current).height);
-      });
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.target.isConnected) {
+        setContentHeight(entry.contentRect.height);
+      }
+    });
 
+    if (contentRef.current) {
       observer.observe(contentRef.current);
     }
+
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   const style = {

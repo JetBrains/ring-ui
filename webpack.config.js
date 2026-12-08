@@ -74,6 +74,12 @@ function createConfig() {
         rules: loadersObjectToArray(loaders),
       },
       resolve: {
+        alias: {
+          'highlight.js/lib/languages': path.join(
+            path.dirname(require.resolve('highlight.js/package.json')),
+            'lib/languages',
+          ),
+        },
         extensions: ['.js', '.ts', '.tsx'],
       },
     },

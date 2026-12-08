@@ -12,10 +12,14 @@ import {
   type RefCallback,
 } from 'react';
 import classNames from 'classnames';
-import VirtualizedList, {type ListRowProps} from 'react-virtualized/dist/es/List';
-import AutoSizer, {type Size} from 'react-virtualized/dist/es/AutoSizer';
-import WindowScrollerComponent, {type WindowScrollerChildProps} from 'react-virtualized/dist/es/WindowScroller';
-import {CellMeasurer, CellMeasurerCache} from 'react-virtualized/dist/es/CellMeasurer';
+import {
+  CellMeasurer,
+  CellMeasurerCache,
+  type ListImperativeAPI,
+  List as VirtualizedList,
+  type RowRendererParams,
+} from 'react-virtualized';
+import {AutoSizer, type Size} from 'react-virtualized-auto-sizer';
 import deprecate from 'util-deprecate';
 import memoizeOne from 'memoize-one';
 
@@ -116,12 +120,15 @@ export interface ListState<T = unknown> {
   scrolling: boolean;
   hasOverflow: boolean;
   scrolledToBottom: boolean;
+  /** True once the virtualized list has rendered rows. */
+  rowsRendered: boolean;
 }
 
-interface RenderVirtualizedInnerParams extends Partial<WindowScrollerChildProps> {
-  height: number;
+interface RenderVirtualizedInnerParams {
+  width: number;
+  height?: number;
   maxHeight?: number;
-  autoHeight?: boolean;
+  scrollElement?: 'window';
   rowCount: number;
 }
 
@@ -157,6 +164,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     scrolling: false,
     hasOverflow: false,
     scrolledToBottom: false,
+    rowsRendered: false,
   };
 
   static getDerivedStateFromProps(nextProps: ListProps, prevState: ListState) {
@@ -202,6 +210,8 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   }
 
   componentDidMount() {
+    this.unmounted = false;
+    this.syncActiveRowRendered();
     if (
       (this.props.activeIndex === null || this.props.activeIndex === undefined) &&
       shouldActivateFirstItem(this.props)
@@ -232,8 +242,18 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   }
 
   componentDidUpdate(prevProps: ListProps<T>, prevState: ListState<T>) {
-    if (this.virtualizedList && prevProps.data !== this.props.data) {
-      this.virtualizedList.recomputeRowHeights();
+    this.syncActiveRowRendered();
+    const hasPropsChanged = (Object.keys(this.props) as Array<keyof ListProps<T>>).some(
+      key => !Object.is(this.props[key], prevProps[key]),
+    );
+    const hasActiveIndexChanged = prevState.activeIndex !== this.state.activeIndex;
+    if (this.virtualizedList && (hasPropsChanged || hasActiveIndexChanged)) {
+      if (prevProps.data !== this.props.data) {
+        this.virtualizedList.recomputeRowHeights();
+      } else {
+        // The memoized virtualized list cannot see row mutations or active-index state.
+        this.virtualizedList.forceUpdateGrid();
+      }
     }
 
     const {activeIndex} = this.state;
@@ -261,7 +281,12 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     this.unmounted = true;
   }
 
+  static contextType = ActiveItemContext.UpdateContext;
+  declare context: React.ContextType<typeof ActiveItemContext.UpdateContext>;
+
   scheduleScrollListener = scheduleRAF();
+
+  scheduleInitialScroll = scheduleRAF();
 
   static isItemType = isItemType;
 
@@ -272,7 +297,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     Dimension,
   };
 
-  virtualizedList?: VirtualizedList | null;
+  virtualizedList?: ListImperativeAPI | null;
   unmounted?: boolean;
   container?: HTMLElement | null;
   private intersectionObserver?: IntersectionObserver;
@@ -457,13 +482,16 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     return this.props.compact ? Dimension.COMPACT_ITEM_HEIGHT : Dimension.ITEM_HEIGHT;
   }
 
-  scrollEndHandler = () =>
+  scrollEndHandler = (scroll?: {clientHeight: number; scrollHeight: number; scrollTop: number}) =>
     this.scheduleScrollListener(() => {
       const innerContainer = this.inner;
-      if (innerContainer) {
-        const maxScrollingPosition = innerContainer.scrollHeight;
+      if (innerContainer || scroll) {
+        const maxScrollingPosition = scroll?.scrollHeight ?? innerContainer?.scrollHeight ?? 0;
         const sensitivity = this.defaultItemHeight() / 2;
-        const currentScrollingPosition = innerContainer.scrollTop + innerContainer.clientHeight + sensitivity;
+        const currentScrollingPosition =
+          (scroll?.scrollTop ?? innerContainer?.scrollTop ?? 0) +
+          (scroll?.clientHeight ?? innerContainer?.clientHeight ?? 0) +
+          sensitivity;
         const scrolledToBottom = maxScrollingPosition > 0 && currentScrollingPosition >= maxScrollingPosition;
         if (!this.unmounted) {
           this.setState({scrolledToBottom});
@@ -480,7 +508,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
       return;
     }
     if (this.virtualizedList) {
-      this.virtualizedList.scrollToRow(activeIndex + 1);
+      this.virtualizedList.scrollToRow({index: activeIndex + 1, align: 'center'});
     } else {
       const itemId = this.getId(this.props.data[activeIndex]);
       if (itemId) {
@@ -494,6 +522,33 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
       }
     }
   };
+
+  handleRowsRendered = () => {
+    if (!this.state.rowsRendered) {
+      this.setState({rowsRendered: true});
+    }
+    // Virtualization can add or remove the active row without updating List's own state.
+    this.syncActiveRowRendered();
+    this.checkOverflow();
+  };
+
+  private publishedActiveItemId: string | undefined;
+
+  private getActiveRow(activeItemId: string) {
+    const rows = this.container?.querySelectorAll<HTMLElement>('[id]');
+    return rows ? (Array.from(rows).find(row => row.id === activeItemId) ?? null) : null;
+  }
+
+  private syncActiveRowRendered() {
+    const activeItem = this.state.activeItem;
+    const activeItemId = this.props.hidden || !isActivatable(activeItem) ? undefined : this.getId(activeItem);
+    const activeRow = activeItemId != null ? this.getActiveRow(activeItemId) : null;
+    const nextActiveItemId = activeRow != null ? activeItemId : undefined;
+    if (nextActiveItemId !== this.publishedActiveItemId) {
+      this.publishedActiveItemId = nextActiveItemId;
+      this.context?.(nextActiveItemId);
+    }
+  }
 
   checkOverflow = () => {
     if (this.inner) {
@@ -524,7 +579,7 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
   }
 
   // eslint-disable-next-line complexity
-  renderItem = ({index = 1, style, isScrolling = false, parent, key}: Partial<ListRowProps>) => {
+  renderItem = ({index = 1, style, isScrolling = false, parent, key}: Partial<RowRendererParams>) => {
     let itemKey;
     let el: ReactElement;
 
@@ -633,11 +688,22 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     return props;
   };
 
-  virtualizedListRef = (el: VirtualizedList | null) => {
+  virtualizedListRef = (el: ListImperativeAPI | null) => {
     const isFirstAssignment = el != null && this.virtualizedList == null;
     this.virtualizedList = el;
     if (isFirstAssignment) {
-      this.scrollToActive();
+      if (this.props.maxHeight) {
+        this.scrollToActive();
+      } else {
+        // A window-scrolling list measures its viewport and links to the window after mounting,
+        // so an immediate scroll would be overwritten. Scroll on the next frame instead.
+        this.scheduleInitialScroll(() => {
+          // The ref is cleared on unmount, so this also skips a scroll scheduled before unmounting.
+          if (this.virtualizedList) {
+            this.scrollToActive();
+          }
+        });
+      }
     }
   };
 
@@ -653,63 +719,45 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     return this._inner;
   }
 
-  renderVirtualizedInner({
-    height,
-    maxHeight,
-    autoHeight = false,
-    rowCount,
-    isScrolling,
-    onChildScroll = noop,
-    scrollTop,
-    registerChild,
-  }: RenderVirtualizedInnerParams) {
+  renderVirtualizedInner({width, height, maxHeight, scrollElement, rowCount}: RenderVirtualizedInnerParams) {
     const dirOverride = {direction: 'inherit'} as const; // Virtualized sets "direction: ltr" by default https://github.com/bvaughn/react-virtualized/issues/457
     return (
-      <AutoSizer disableHeight onResize={this.props.onResize}>
-        {({width}) => (
-          <div ref={registerChild as never}>
-            <VirtualizedList
-              aria-label={this.props.ariaLabel}
-              ref={this.virtualizedListRef}
-              className={classNames('ring-list__i', {[styles.overscrollNone]: this.props.preventListOverscroll})}
-              autoHeight={autoHeight}
-              style={maxHeight ? {maxHeight, height: 'auto', ...dirOverride} : dirOverride}
-              autoContainerWidth
-              height={height}
-              width={width}
-              isScrolling={isScrolling}
-              onScroll={e => {
-                onChildScroll(e);
-                this.scrollEndHandler();
-              }}
-              scrollTop={scrollTop}
-              rowCount={rowCount}
-              estimatedRowSize={this.defaultItemHeight()}
-              rowHeight={this._cache.rowHeight}
-              rowRenderer={this.renderItem}
-              overscanRowCount={this._bufferSize}
-              // ensure rerendering
-              noop={() => {}}
-              scrollToAlignment='center'
-              deferredMeasurementCache={this._cache}
-              onRowsRendered={this.checkOverflow}
-              containerRole='none' // row role is set by rowRenderer
-            />
-          </div>
-        )}
-      </AutoSizer>
+      <VirtualizedList
+        aria-label={this.props.ariaLabel}
+        ref={this.virtualizedListRef}
+        className={classNames('ring-list__i', {[styles.overscrollNone]: this.props.preventListOverscroll})}
+        style={maxHeight ? {maxHeight, height: 'auto', ...dirOverride} : dirOverride}
+        height={height}
+        width={width}
+        scrollElement={scrollElement}
+        onScroll={this.scrollEndHandler}
+        rowCount={rowCount}
+        estimatedRowSize={this.defaultItemHeight()}
+        rowHeight={this._cache.rowHeight}
+        rowRenderer={this.renderItem}
+        overscanRowCount={this._bufferSize}
+        role='grid' // keep the v9 ARIA roles: a grid with row cells
+        deferredMeasurementCache={this._cache}
+        onRowsRendered={this.handleRowsRendered}
+        containerRole='none' // row role is set by rowRenderer
+      />
     );
   }
 
   renderVirtualized(maxHeight: number | null | undefined, rowCount: number) {
-    if (maxHeight) {
-      return this.renderVirtualizedInner({height: maxHeight, maxHeight, rowCount});
-    }
-
     return (
-      <WindowScrollerComponent>
-        {props => this.renderVirtualizedInner({...props, rowCount, autoHeight: true})}
-      </WindowScrollerComponent>
+      <AutoSizer
+        onResize={this.props.onResize}
+        renderProp={({width}) =>
+          width === undefined
+            ? null
+            : this.renderVirtualizedInner(
+                maxHeight
+                  ? {width, height: maxHeight, maxHeight, rowCount}
+                  : {width, scrollElement: 'window', rowCount},
+              )
+        }
+      />
     );
   }
 
@@ -768,32 +816,26 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     const classes = classNames(styles.list, this.props.className);
 
     return (
-      <>
-        <ActiveItemContext.Updater
-          value={this.getId(this.state.activeItem)}
-          skipUpdate={this.props.hidden || !isActivatable(this.state.activeItem)}
-        />
-        <div
-          id={this.props.id}
-          ref={this.containerRef}
-          className={classes}
-          onMouseOut={this.props.onMouseOut}
-          onBlur={this.props.onMouseOut}
-          data-test='ring-list'
-        >
-          {this.props.shortcuts && (
-            <Shortcuts
-              map={this.props.shortcutsMap ? {...this.shortcutsMap, ...this.props.shortcutsMap} : this.shortcutsMap}
-              scope={this.shortcutsScope}
-            />
-          )}
-          {this.props.renderOptimization
-            ? this.renderVirtualized(maxHeight, rowCount)
-            : this.renderSimple(maxHeight, rowCount)}
-          {this.state.hasOverflow && !this.state.scrolledToBottom && <div className={styles.fade} style={fadeStyles} />}
-          {hint && <ListHint label={hint} />}
-        </div>
-      </>
+      <div
+        id={this.props.id}
+        ref={this.containerRef}
+        className={classes}
+        onMouseOut={this.props.onMouseOut}
+        onBlur={this.props.onMouseOut}
+        data-test='ring-list'
+      >
+        {this.props.shortcuts && (
+          <Shortcuts
+            map={this.props.shortcutsMap ? {...this.shortcutsMap, ...this.props.shortcutsMap} : this.shortcutsMap}
+            scope={this.shortcutsScope}
+          />
+        )}
+        {this.props.renderOptimization
+          ? this.renderVirtualized(maxHeight, rowCount)
+          : this.renderSimple(maxHeight, rowCount)}
+        {this.state.hasOverflow && !this.state.scrolledToBottom && <div className={styles.fade} style={fadeStyles} />}
+        {hint && <ListHint label={hint} />}
+      </div>
     );
   }
 }

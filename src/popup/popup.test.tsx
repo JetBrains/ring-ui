@@ -1,9 +1,11 @@
-import {render, screen, fireEvent, getByTestId} from '@testing-library/react';
+import {useEffect} from 'react';
+import {act, render, screen, fireEvent, getByTestId} from '@testing-library/react';
 import {expect} from 'vitest';
 
 import {getRect, getStyles} from '../global/dom';
 import simulateCombo from '../../test-helpers/simulate-combo';
-import Popup, {type PopupAttrs} from './popup';
+import Popup, {PopupTarget, PopupTargetContext, type PopupAttrs} from './popup';
+import PopupTargetResolver from './popup-target-resolver';
 import {MinWidth} from './popup.consts';
 
 describe('Popup', () => {
@@ -26,6 +28,205 @@ describe('Popup', () => {
     const targetNode = document.createElement('div');
     renderPopup({target: targetNode});
     expect(getByTestId(targetNode, 'ring-popup')).to.exist;
+  });
+
+  it('should resolve target elements from another document', () => {
+    const targetNode = {nodeType: 1} as Element;
+    let resolvedTarget: string | Element | undefined;
+    let resolvedContainer: Element | null | undefined;
+
+    render(
+      <PopupTargetContext value={targetNode}>
+        <PopupTargetResolver target={undefined}>
+          {({target, container}) => {
+            resolvedTarget = target;
+            resolvedContainer = container;
+            return null;
+          }}
+        </PopupTargetResolver>
+      </PopupTargetContext>,
+    );
+
+    expect(resolvedTarget).to.equal(targetNode);
+    expect(resolvedContainer).to.equal(targetNode);
+  });
+
+  describe('string target', () => {
+    const MountCounter = ({onMount}: {onMount: () => void}) => {
+      useEffect(onMount, [onMount]);
+      return null;
+    };
+
+    const renderInTarget = (onMount: () => void) => (
+      <PopupTarget id='popup-test-target'>
+        {target => (
+          <>
+            <Popup>
+              <MountCounter onMount={onMount} />
+            </Popup>
+            {target}
+          </>
+        )}
+      </PopupTarget>
+    );
+
+    it('should render into a target that mounts in the same commit', () => {
+      const onMount = vi.fn();
+      const {container, rerender} = render(renderInTarget(onMount));
+      const target = container.querySelector('[data-portaltarget=popup-test-target]');
+
+      expect(target?.contains(screen.getByTestId('ring-popup'))).to.be.true;
+
+      rerender(renderInTarget(onMount));
+
+      expect(target?.contains(screen.getByTestId('ring-popup'))).to.be.true;
+      expect(onMount).toHaveBeenCalledTimes(1);
+    });
+
+    it('should move between context targets when Popup props stay stable', () => {
+      const targetA = <div data-portaltarget='popup-test-target-a' />;
+      const targetB = <div data-portaltarget='popup-test-target-b' />;
+      const renderInContextTarget = (targetId: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {targetA}
+          {targetB}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget('popup-test-target-a'));
+      const firstTarget = container.querySelector('[data-portaltarget=popup-test-target-a]');
+      const secondTarget = container.querySelector('[data-portaltarget=popup-test-target-b]');
+      const popup = screen.getByTestId('ring-popup');
+
+      expect(firstTarget?.contains(popup)).to.be.true;
+
+      rerender(renderInContextTarget('popup-test-target-b'));
+      const movedPopup = screen.getByTestId('ring-popup');
+
+      expect(secondTarget?.contains(movedPopup)).to.be.true;
+      expect(firstTarget?.contains(movedPopup)).to.be.false;
+    });
+
+    it('should redraw an open popup when a context target changes', async () => {
+      const position = vi.spyOn(Popup.prototype, 'position');
+      const targetA = <div data-portaltarget='popup-test-target-redraw-a' />;
+      const targetB = <div data-portaltarget='popup-test-target-redraw-b' />;
+      const renderInContextTarget = (targetId: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {targetA}
+          {targetB}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget('popup-test-target-redraw-a'));
+      const firstTarget = container.querySelector('[data-portaltarget=popup-test-target-redraw-a]');
+      const secondTarget = container.querySelector('[data-portaltarget=popup-test-target-redraw-b]');
+      const popup = screen.getByTestId('ring-popup');
+
+      expect(firstTarget?.contains(popup)).to.be.true;
+      position.mockClear();
+
+      rerender(renderInContextTarget('popup-test-target-redraw-b'));
+
+      await act(async () => {});
+      const movedPopup = screen.getByTestId('ring-popup');
+      expect(secondTarget?.contains(movedPopup)).to.be.true;
+
+      await act(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      });
+
+      expect(position).toHaveBeenCalled();
+
+      const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+      // The target move can produce a finite display-state transition. Verify that redraws
+      // settle instead of continuing on every frame.
+      await act(async () => {
+        await nextFrame();
+        await nextFrame();
+        await nextFrame();
+      });
+      const callCount = position.mock.calls.length;
+
+      await act(async () => {
+        await nextFrame();
+      });
+
+      expect(position.mock.calls.length).to.equal(callCount);
+    });
+
+    it('should resolve a context target that appears after the initial render', () => {
+      const target = <div data-portaltarget='popup-test-target-appearing' />;
+      const renderInContextTarget = (targetId?: string) => (
+        <>
+          <PopupTargetContext value={targetId}>
+            <Popup>{'Popup content'}</Popup>
+          </PopupTargetContext>
+          {target}
+        </>
+      );
+      const {container, rerender} = render(renderInContextTarget());
+
+      expect(screen.getByTestId('ring-popup').closest('[data-portaltarget]')?.parentElement).to.equal(document.body);
+
+      rerender(renderInContextTarget('popup-test-target-appearing'));
+
+      expect(
+        container
+          .querySelector('[data-portaltarget=popup-test-target-appearing]')
+          ?.contains(screen.getByTestId('ring-popup')),
+      ).to.be.true;
+    });
+
+    it('should defer a hidden popup until its target is resolved', async () => {
+      const mountCount = {effects: 0, refs: 0};
+
+      function Probe() {
+        useEffect(() => {
+          mountCount.effects += 1;
+        }, []);
+
+        return (
+          <div
+            ref={() => {
+              mountCount.refs += 1;
+            }}
+          >
+            {'Popup content'}
+          </div>
+        );
+      }
+
+      const renderCase = ({hidden, withTarget}: {hidden: boolean; withTarget: boolean}) => (
+        <>
+          <Popup hidden={hidden} keepMounted target='popup-test-target-hidden'>
+            <Probe />
+          </Popup>
+          {withTarget && <div data-portaltarget='popup-test-target-hidden' />}
+        </>
+      );
+
+      const {container, rerender} = render(renderCase({hidden: true, withTarget: false}));
+      expect(screen.queryByTestId('ring-popup')).to.not.exist;
+
+      rerender(renderCase({hidden: false, withTarget: true}));
+      await act(async () => {});
+
+      const target = container.querySelector('[data-portaltarget=popup-test-target-hidden]');
+      const popup = screen.getByTestId('ring-popup');
+      expect(target?.contains(popup)).to.be.true;
+      expect(mountCount.effects).to.equal(1);
+      expect(mountCount.refs).to.equal(1);
+    });
+
+    it('should fall back to body if the target is not in the DOM', () => {
+      renderPopup({target: 'missing-popup-test-target'});
+      expect(screen.getByTestId('ring-popup').closest('[data-portaltarget]')?.parentElement).to.equal(document.body);
+    });
   });
 
   it('should attempt to close by pressing esc', () => {

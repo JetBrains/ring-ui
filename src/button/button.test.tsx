@@ -28,6 +28,27 @@ describe('Button', () => {
     expect(className).to.include(styles.short);
   });
 
+  describe('transparent modifier', () => {
+    it('should apply transparent modifier', () => {
+      render(<Button transparent />);
+
+      expect(screen.getByRole('button')).to.have.class(styles.transparent);
+    });
+
+    it.each([
+      ['inline', {inline: true}],
+      ['primary', {primary: true}],
+      ['success', {success: true}],
+      ['error', {error: true}],
+      ['secondary', {secondary: true}],
+      ['ghost', {ghost: true}],
+    ])('should not apply transparent modifier when %s is set', (_name, variant) => {
+      render(<Button transparent {...variant} />);
+
+      expect(screen.getByRole('button')).to.not.have.class(styles.transparent);
+    });
+  });
+
   it('should add icon', () => {
     render(<Button icon={caretDownSVG} />);
 

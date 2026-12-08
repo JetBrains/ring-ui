@@ -107,6 +107,23 @@ describe('Select', () => {
     expect(screen.getByRole('row', {selected: true})).to.have.text('test3');
   });
 
+  it('ignores selection after the open Select becomes disabled', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const props = {...defaultProps(), onSelect};
+    const {rerender} = render(<Select {...props} />);
+    const button = screen.getByRole('combobox', {name: 'first1'});
+    await user.click(button);
+
+    rerender(<Select {...props} disabled />);
+    expect(button).to.have.attribute('disabled');
+    await user.click(screen.getByRole('button', {name: 'test2'}));
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(props.onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('combobox', {name: 'first1'})).to.exist;
+  });
+
   it('should update rendered data if props change', async () => {
     const {rerender} = renderSelect();
     rerender(<Select {...defaultProps()} data={[testData[0]]} />);
@@ -984,6 +1001,24 @@ describe('Select', () => {
   });
 
   describe('On select all', () => {
+    it('Should ignore select all after the open Select becomes disabled', async () => {
+      const onChange = vi.fn();
+      const props = {...defaultPropsMultiple(), multiple: {selectAll: true}, onChange};
+      const {rerender} = render(<Select {...props} />);
+      const button = screen.getByRole('combobox', {name: 'first1, test2'});
+      const user = userEvent.setup();
+      await user.click(button);
+
+      rerender(<Select {...props} disabled />);
+      const selectAll = screen.getByRole('button', {name: 'Select all'});
+      await user.click(selectAll);
+
+      expect(onChange).not.toHaveBeenCalled();
+      for (const [index, item] of testData.entries()) {
+        expect(screen.getByRole<HTMLInputElement>('checkbox', {name: String(item.label)}).checked).to.equal(index < 2);
+      }
+    });
+
     it('Should set selected on selecting all', async () => {
       renderSelectMultiple({multiple: {selectAll: true}});
       const button = screen.getByRole('combobox', {name: 'first1, test2'});

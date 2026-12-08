@@ -17,16 +17,14 @@ import TabTrap from '../tab-trap/tab-trap';
 import {getConfiguration} from '../global/configuration';
 import position, {type PositionStyles} from './position';
 import {DEFAULT_DIRECTIONS, Dimension, Directions, Display, MaxHeight, MinWidth} from './popup.consts';
-import {PopupTargetContext, PopupTarget, normalizePopupTarget} from './popup.target';
+import {getPopupContainer, isPopupTargetElement, PopupTargetContext, PopupTarget} from './popup.target';
+import PopupTargetResolver from './popup-target-resolver';
 import {setCSSAnchorPositioning, supportsCSSAnchorPositioning} from './position-css';
 import {ThemeContext, WithThemeClasses} from '../global/theme';
 
 import styles from './popup.css';
 
-export {PopupTargetContext, PopupTarget};
-
-export const getPopupContainer = (target: string | Element) =>
-  typeof target === 'string' ? document.querySelector(`[data-portaltarget=${target}]`) : target;
+export {getPopupContainer, PopupTargetContext, PopupTarget};
 
 export interface BasePopupProps {
   hidden: boolean;
@@ -85,6 +83,7 @@ export interface PopupProps extends BasePopupProps {
 
 interface PopupState {
   display: Display;
+  deferTargetLookup: boolean;
   client?: boolean;
   direction?: Directions;
 }
@@ -122,10 +121,16 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
 
   state: PopupState = {
     display: Display.SHOWING,
+    deferTargetLookup: false,
   };
 
   componentDidMount() {
-    if (!this.props.hidden) {
+    if (this.props.hidden) {
+      const target = this.props.target || this.ringPopupTarget;
+      if (typeof target === 'string' && getPopupContainer(target) === null) {
+        this.setState({deferTargetLookup: true});
+      }
+    } else {
       this._setListenersEnabled(true);
     }
   }
@@ -138,6 +143,10 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
       }
 
       this._redraw();
+    }
+
+    if (prevState.deferTargetLookup && !hidden) {
+      this.setState({deferTargetLookup: false});
     }
 
     if (
@@ -158,6 +167,7 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
   node?: HTMLElement | null;
   parent?: HTMLElement | null;
   container?: HTMLElement | null;
+  portalContainer?: Element | null;
   ringPopupTarget?: string | Element;
   private cssPositioningFromContext: boolean | undefined;
   clickStartedInsidePopup = false;
@@ -201,7 +211,8 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
 
   getContainer() {
     const target = this.props.target || this.ringPopupTarget;
-    return target && getPopupContainer(target);
+    // String targets are resolved by PopupTargetResolver after the target has committed.
+    return isPopupTargetElement(target) ? target : this.portalContainer;
   }
 
   position() {
@@ -426,13 +437,14 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
         {theme => (
           <WithThemeClasses theme={theme.theme}>
             {themeClasses => (
-              <PopupTargetContext.Consumer>
-                {value => {
-                  this.ringPopupTarget = normalizePopupTarget(value);
-
-                  if (!(typeof value === 'string' || value instanceof Element)) {
-                    this.cssPositioningFromContext = value?.cssPositioning;
-                  }
+              <PopupTargetResolver target={this.props.target} onResolvedTargetChange={this._redraw}>
+                {({target, container, cssPositioning}) => {
+                  this.ringPopupTarget = target;
+                  this.cssPositioningFromContext = cssPositioning;
+                  this.portalContainer = container;
+                  const isContainerPending =
+                    typeof target === 'string' &&
+                    (container === undefined || (this.state.deferTargetLookup && container === null));
 
                   const classes = classNames(className, theme.passToPopups ? themeClasses : null, styles.popup, {
                     [styles.cssAnchoredPopup]: this.shouldUseCssPositioning(),
@@ -446,6 +458,7 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
                       {this.shouldUseShortcuts() && <Shortcuts map={this.shortcutsMap} scope={this.shortcutsScope} />}
 
                       {client !== false &&
+                        !isContainerPending &&
                         (keepMounted || !hidden) &&
                         createPortal(
                           <PopupTarget
@@ -479,7 +492,7 @@ export default class Popup<P extends BasePopupProps = PopupProps> extends PureCo
                     </span>
                   );
                 }}
-              </PopupTargetContext.Consumer>
+              </PopupTargetResolver>
             )}
           </WithThemeClasses>
         )}

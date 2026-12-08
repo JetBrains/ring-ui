@@ -1,5 +1,6 @@
 // url=https://www.figma.com/design/HY6d4uE1xxaQXCMG9fe6Y2/RingUI?node-id=5990-522
-import figma from '@figma/code-connect';
+// component=Avatar
+import figma from 'figma';
 
 const instance = figma.selectedInstance;
 
@@ -39,6 +40,7 @@ if (round) {
 
 export default {
   id: 'avatar',
+  metadata: {nestable: true},
   example: figma.code`${imports.join('\n')}
 
 <Avatar ${props.map(prop => `${prop} `).join('')}/>`,

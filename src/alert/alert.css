@@ -33,9 +33,10 @@
 }
 
 .alertInline {
-  margin: var(--ring-unit);
   /* Keep the margin box within narrow parents despite the fixed width */
+
   max-width: calc(100% - var(--ring-unit) * 2);
+  margin: var(--ring-unit);
 }
 
 .error {

@@ -7,7 +7,10 @@ const postcss = require('postcss');
 const postcssImport = require('postcss-import');
 const postcssUrl = require('postcss-url');
 const cssModules = require('postcss-modules');
-const FileSystemLoader = require('postcss-modules/build/FileSystemLoader').default;
+// postcss-modules@9 doesn't expose ./build/FileSystemLoader in "exports", resolve it manually
+const FileSystemLoader = require(
+  path.join(path.dirname(require.resolve('postcss-modules/package.json')), 'build/FileSystemLoader.js'),
+).default;
 const {createFilter} = require('@rollup/pluginutils');
 
 const {DependencyGraph} = require('./css-plugin-dependencies');
@@ -88,20 +91,18 @@ module.exports = function cssPlugin(options = {}) {
           getJSON: (filepath, json) => {
             cssModulesCache.set(filepath, json);
           },
-          // Override Loader to prevent css-modules from inlining content of imported files for @value bar form '../foo.css' syntax
-          // See https://github.com/madyankin/postcss-modules/blob/bd64c71ddfd81b615104b0727ce9a623da0eaef6/src/FileSystemLoader.js#L68
+          // Imported files are compiled and emitted by compileIfNeeded + depGraph, so css-modules must only
+          // expose their exported tokens, not inline their rules. postcss-modules can prepend either
+          // `loader.finalSources` or `loader.finalSource`; both are read-only views of a private store,
+          // so shadow both getters with empty values.
           Loader: class CustomLoader extends FileSystemLoader {
-            async fetch(file, relativeTo, _trace) {
-              const res = await super.fetch(file, relativeTo, _trace);
-              const normalizedFile = file.replace(/^["']|["']$/g, '');
-              const resolvedPath = path.join(path.dirname(relativeTo), normalizedFile);
-
-              await compileIfNeeded(resolvedPath);
-              depGraph.addDependency(id, resolvedPath);
-
-              this.sources[resolvedPath] = `/* "@value" import of "${path.basename(resolvedPath)}" extracted */\n`;
-
-              return res;
+            constructor(root, loaderPlugins, fileResolve) {
+              // The loader factory passes fileSystem only to the default loader, so provide the built-in one.
+              super(root, loaderPlugins, fileResolve, require('fs'));
+              Object.defineProperties(this, {
+                finalSources: {get: () => [], configurable: true},
+                finalSource: {get: () => '', configurable: true},
+              });
             }
           },
           resolve: async (file, importer) => {
