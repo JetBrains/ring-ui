@@ -243,8 +243,17 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
 
   componentDidUpdate(prevProps: ListProps<T>, prevState: ListState<T>) {
     this.syncActiveRowRendered();
-    if (this.virtualizedList && prevProps.data !== this.props.data) {
-      this.virtualizedList.recomputeRowHeights();
+    const hasPropsChanged = (Object.keys(this.props) as Array<keyof ListProps<T>>).some(
+      key => !Object.is(this.props[key], prevProps[key]),
+    );
+    const hasActiveIndexChanged = prevState.activeIndex !== this.state.activeIndex;
+    if (this.virtualizedList && (hasPropsChanged || hasActiveIndexChanged)) {
+      if (prevProps.data !== this.props.data) {
+        this.virtualizedList.recomputeRowHeights();
+      } else {
+        // The memoized virtualized list cannot see row mutations or active-index state.
+        this.virtualizedList.forceUpdateGrid();
+      }
     }
 
     const {activeIndex} = this.state;
@@ -518,6 +527,8 @@ export default class List<T = unknown> extends Component<ListProps<T>, ListState
     if (!this.state.rowsRendered) {
       this.setState({rowsRendered: true});
     }
+    // Virtualization can add or remove the active row without updating List's own state.
+    this.syncActiveRowRendered();
     this.checkOverflow();
   };
 

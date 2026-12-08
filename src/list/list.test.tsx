@@ -86,6 +86,7 @@ vi.mock('react-virtualized', async () => {
   const {createElement, forwardRef, useImperativeHandle, useRef} = await import('react');
 
   interface VirtualizedListHandle {
+    forceUpdateGrid: () => void;
     scrollToRow: (params: {index: number; align?: string}) => void;
     recomputeRowHeights: (index?: number) => void;
   }
@@ -95,6 +96,9 @@ vi.mock('react-virtualized', async () => {
     const onScroll = props.onScroll as ((metrics: ScrollMetrics) => void) | undefined;
     virtualizedListCalls.onScroll.mockImplementation(metrics => onScroll?.(metrics));
     const handle = useRef<VirtualizedListHandle>({
+      forceUpdateGrid() {
+        innerRef.current?.forceUpdateGrid();
+      },
       scrollToRow(params) {
         virtualizedListCalls.scrollToRow(params);
         innerRef.current?.scrollToRow(params);
@@ -294,6 +298,43 @@ describe('List', () => {
 
       expect(getPublishedActiveItemId()).to.be.undefined;
       expect(container.querySelector('[id*=":40"]')).to.not.exist;
+    });
+
+    it('should stop publishing an active item id when virtualization scrolls it out', () => {
+      const data = Array.from({length: 50}, (_, index) => ({key: index, label: `Item ${index}`}));
+      // jsdom has no layout, so give virtualized rows a non-zero height and a stable viewport.
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
+
+      render(
+        <ActiveItemContext.Provider>
+          <ActiveItemIdProbe />
+          <List data={data} activeIndex={0} disableScrollToActive maxHeight={200} />
+        </ActiveItemContext.Provider>,
+      );
+
+      expect(getPublishedActiveItemId()).to.be.a('string');
+
+      const innerList = screen.getByTestId('ring-list').querySelector('.ring-list__i') as HTMLElement;
+      act(() => {
+        innerList.scrollTop = 800;
+        innerList.dispatchEvent(new Event('scroll'));
+      });
+
+      expect(getPublishedActiveItemId()).to.be.undefined;
+      expect(screen.queryByRole('row', {selected: true})).to.not.exist;
+    });
+
+    it('should repaint mutated items when an unrelated prop changes', () => {
+      const data = [{key: 0, label: 'Old label'}];
+
+      const {rerender} = render(<List data={data} maxHeight={200} onSelect={() => {}} />);
+      expect(screen.getByText('Old label')).to.exist;
+
+      data[0] = {...data[0], label: 'New label'};
+      rerender(<List data={data} maxHeight={200} onSelect={() => {}} />);
+
+      expect(screen.getByText('New label')).to.exist;
+      expect(screen.queryByText('Old label')).to.not.exist;
     });
 
     it('should publish an active item id inside a shadow root', () => {
