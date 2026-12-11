@@ -34,6 +34,17 @@ describe('Button loader corner animations', () => {
     expect(getKeyframesText(first.name)).to.not.exist;
   });
 
+  it('should install fallback keyframes in the root document', () => {
+    const rootDocument = document.implementation.createHTMLDocument();
+    const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
+    const animation = acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming, rootDocument);
+    const style = rootDocument.head.querySelector('style');
+
+    expect(style?.textContent).to.include(`@keyframes ${animation.name}`);
+    animation.release();
+    expect(style?.textContent).to.not.include(`@keyframes ${animation.name}`);
+  });
+
   it('should install keyframes in the loader shadow root', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);

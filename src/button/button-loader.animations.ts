@@ -18,29 +18,32 @@ const IDLE_ROTATION = 180;
 const formatNumber = (value: number) => Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
 const formatPercent = (value: number) => `${formatNumber(value * PERCENT)}%`;
 
-function supportsAdoptedStyleSheets(root: StyleRoot) {
-  return (
-    typeof CSSStyleSheet === 'function' &&
-    typeof CSSStyleSheet.prototype.replaceSync === 'function' &&
-    Array.isArray(root.adoptedStyleSheets)
-  );
+function getOwningDocument(root: StyleRoot) {
+  return root instanceof ShadowRoot ? root.ownerDocument : root;
 }
 
 function createKeyframesContainer(root: StyleRoot) {
-  if (supportsAdoptedStyleSheets(root)) {
-    const sheet = new CSSStyleSheet();
+  const owningDocument = getOwningDocument(root);
+  const SheetConstructor = owningDocument.defaultView?.CSSStyleSheet;
+
+  if (
+    SheetConstructor &&
+    typeof SheetConstructor.prototype.replaceSync === 'function' &&
+    Array.isArray(root.adoptedStyleSheets)
+  ) {
+    const sheet = new SheetConstructor();
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     return sheet;
   }
 
   // The adopted-sheet path is used by modern browsers with strict CSP. The
   // legacy fallback preserves a nonce when the host application provides one.
-  const style = document.createElement('style');
+  const style = owningDocument.createElement('style');
   style.nonce = root.querySelector<HTMLStyleElement | HTMLLinkElement>('style[nonce], link[nonce]')?.nonce ?? '';
   if (root instanceof ShadowRoot) {
     root.appendChild(style);
   } else {
-    document.head.appendChild(style);
+    root.head.appendChild(style);
   }
   return {
     replaceSync: (css: string) => {
