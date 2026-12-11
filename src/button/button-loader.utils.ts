@@ -45,6 +45,7 @@ const DIAGONAL_ANGLE = 45;
 const FULL_ROTATION = 180;
 const CSS_NUMBER_PRECISION = 4;
 const SEAM_OVERLAP_PX = 0.25;
+const MAX_ASIN_RATIO = 1;
 
 const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
 const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + BORDER_INSET);
@@ -89,7 +90,7 @@ function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerT
   }
 
   const transitionRatio = getCornerLength(radius) / perimeter;
-  const capAngle = (Math.asin(MASK_CAP_RADIUS / radius) * FULL_ROTATION) / Math.PI;
+  const capAngle = (Math.asin(Math.min(MAX_ASIN_RATIO, MASK_CAP_RADIUS / radius)) * FULL_ROTATION) / Math.PI;
   const entryAngle = Math.max(0, DIAGONAL_ANGLE - capAngle);
   const exitAngle = Math.min(RIGHT_ANGLE, DIAGONAL_ANGLE + capAngle);
   const headEntryRatio = transitionRatio * (entryAngle / RIGHT_ANGLE);
