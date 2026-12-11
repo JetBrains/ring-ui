@@ -42,7 +42,7 @@ describe('Button loader corner animations', () => {
 
     expect(style?.textContent).to.include(`@keyframes ${animation.name}`);
     animation.release();
-    expect(style?.textContent).to.not.include(`@keyframes ${animation.name}`);
+    expect(rootDocument.head.querySelector('style')).to.not.exist;
   });
 
   it('should install keyframes in the loader shadow root', () => {
@@ -55,7 +55,7 @@ describe('Button loader corner animations', () => {
 
     expect(style?.textContent).to.include(`@keyframes ${animation.name}`);
     animation.release();
-    expect(style?.textContent).to.not.include(`@keyframes ${animation.name}`);
+    expect(shadowRoot.querySelector('style')).to.not.exist;
     host.remove();
   });
 
