@@ -120,6 +120,21 @@ function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerT
   };
 }
 
+function resolveOuterRadii(width: number, height: number, leftOuterRadius: number, rightOuterRadius: number) {
+  // CSS scales radii down when their sums overlap on any button side.
+  const scale = Math.min(
+    1,
+    width / (leftOuterRadius + rightOuterRadius),
+    height / (2 * leftOuterRadius),
+    height / (2 * rightOuterRadius),
+  );
+
+  return {
+    left: leftOuterRadius * scale,
+    right: rightOuterRadius * scale,
+  };
+}
+
 function parseOuterRadius(value: string) {
   const radius = parseFloat(value);
   return Number.isFinite(radius) ? Math.max(0, radius) : 0;
@@ -131,8 +146,9 @@ export function calculateButtonLoaderGeometry(
   leftOuterRadius: number,
   rightOuterRadius: number,
 ): ButtonLoaderGeometry {
-  const leftRadius = Math.max(0, leftOuterRadius - BORDER_INSET);
-  const rightRadius = Math.max(0, rightOuterRadius - BORDER_INSET);
+  const resolvedOuterRadii = resolveOuterRadii(width, height, leftOuterRadius, rightOuterRadius);
+  const leftRadius = Math.max(0, resolvedOuterRadii.left - BORDER_INSET);
+  const rightRadius = Math.max(0, resolvedOuterRadii.right - BORDER_INSET);
   const horizontalSide = Math.max(0, width - 2 - leftRadius - rightRadius);
   const leftVerticalSide = Math.max(0, height - 2 - 2 * leftRadius);
   const rightVerticalSide = Math.max(0, height - 2 - 2 * rightRadius);

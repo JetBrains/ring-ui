@@ -122,6 +122,13 @@ describe('Button loader geometry', () => {
     expect(geometry.perimeter).to.equal(2 * (60 - 2) + 2 * (24 - 2));
   });
 
+  it('should clamp oversized radii to the button box', () => {
+    const geometry = calculateButtonLoaderGeometry(32, 24, 20, 20);
+
+    expect(geometry.leftRadius).to.equal(11);
+    expect(geometry.rightRadius).to.equal(11);
+  });
+
   it('should support different left and right radii', () => {
     const geometry = calculateButtonLoaderGeometry(60, 24, 4, 1);
 
