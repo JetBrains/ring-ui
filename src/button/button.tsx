@@ -91,6 +91,18 @@ function ButtonLoaderSnake() {
       style.setProperty('--ring-button-loader-snake-length', `${geometry.snakeLength}px`);
       style.setProperty('--ring-button-loader-lap-duration', `${geometry.lapSeconds}s`);
       style.setProperty('--ring-button-loader-shimmer-duration', `${geometry.shimmerSeconds}s`);
+      style.setProperty(
+        '--ring-button-loader-horizontal-side-size',
+        `${geometry.horizontalSide === 0 ? 0 : geometry.horizontalSide + 1}px`,
+      );
+      style.setProperty(
+        '--ring-button-loader-left-vertical-side-size',
+        `${geometry.leftVerticalSide === 0 ? 0 : geometry.leftVerticalSide + 1}px`,
+      );
+      style.setProperty(
+        '--ring-button-loader-right-vertical-side-size',
+        `${geometry.rightVerticalSide === 0 ? 0 : geometry.rightVerticalSide + 1}px`,
+      );
 
       const leftCornerAnimation =
         geometry.leftCornerTiming.transitionRatio === 0
