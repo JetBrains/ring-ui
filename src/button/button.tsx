@@ -149,7 +149,7 @@ export class Button extends PureComponent<ButtonProps> {
                   translating it, while a dedicated clipping wrapper preserves the button's baseline. */}
               <div className={styles.loaderSweep}>
                 <div className={styles.loaderSweepInner}>
-                  <span className={styles.loaderSweepContent}>{content}</span>
+                  <span className={classNames(styles.loaderSweepContent, delayed && styles.delayed)}>{content}</span>
                 </div>
               </div>
             </div>

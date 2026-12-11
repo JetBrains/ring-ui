@@ -428,6 +428,10 @@
   color: var(--ring-button-text-color);
 }
 
+.disabled .loaderSweepContent {
+  color: var(--ring-button-disabled-text-color);
+}
+
 @keyframes sweep { from { transform: translateX(-33.3333%); } to { transform: translateX(33.3333%); } }
 
 @keyframes sweep-back { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
