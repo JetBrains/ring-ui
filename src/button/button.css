@@ -747,20 +747,28 @@
 
 @keyframes button-loader-corner {
   0% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 135deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 180deg));
   }
 
   3% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 45deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 135deg));
   }
 
-  36% {
+  6% {
     transform: rotate(calc(var(--ring-button-loader-corner-angle) - 45deg));
   }
 
-  39%,
+  39% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 45deg));
+  }
+
+  42% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 135deg));
+  }
+
+  45%,
   100% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 135deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 180deg));
   }
 }
 
