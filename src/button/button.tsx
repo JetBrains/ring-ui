@@ -159,6 +159,7 @@ function ButtonLoaderSnake() {
       cornerAnimationsRef.current.left?.release();
       cornerAnimationsRef.current.right?.release();
       cornerAnimationsRef.current = {};
+      geometryKeyRef.current = '';
     };
   }, []);
 
