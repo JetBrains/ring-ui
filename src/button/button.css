@@ -623,7 +623,7 @@
 
   &::before {
     top: 0;
-    left: calc(-1 * var(--ring-button-loader-radius));
+    left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
 }
 
@@ -640,8 +640,8 @@
   height: var(--ring-button-loader-corner-size);
 
   &::before {
-    top: calc(-1 * var(--ring-button-loader-radius));
-    left: calc(-1 * var(--ring-button-loader-radius));
+    top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
+    left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
 }
 
@@ -658,7 +658,7 @@
   height: var(--ring-button-loader-corner-size);
 
   &::before {
-    top: calc(-1 * var(--ring-button-loader-radius));
+    top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
     left: 0;
   }
 }
@@ -750,23 +750,28 @@
     transform: rotate(calc(var(--ring-button-loader-corner-angle) - 180deg));
   }
 
-  3% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 135deg));
+  0.85% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 154.5deg));
   }
 
-  6% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 45deg));
+  3.85% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 64.5deg));
   }
 
-  39% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 45deg));
+  6%,
+  34.7% {
+    transform: rotate(var(--ring-button-loader-corner-angle));
   }
 
-  42% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 135deg));
+  36.85% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 64.5deg));
   }
 
-  45%,
+  39.85% {
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 154.5deg));
+  }
+
+  40.7%,
   100% {
     transform: rotate(calc(var(--ring-button-loader-corner-angle) + 180deg));
   }

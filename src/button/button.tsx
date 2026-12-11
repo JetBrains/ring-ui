@@ -12,7 +12,7 @@ import {getButtonLoaderGeometry} from './button-loader.utils';
 
 import styles from './button.css';
 
-const CORNER_ADVANCE_RATIO = 0.01;
+const CORNER_ADVANCE_RATIO = 0.0085;
 
 export interface ButtonBaseProps {
   height?: ControlsHeight | undefined;
@@ -80,8 +80,9 @@ function ButtonLoaderSnake() {
 
       const segments = Array.from(snake.children) as HTMLElement[];
       geometry.segmentDelays.forEach((delay, index) => {
-        // Corner runners start slightly before their path segment so the rounded
-        // circular and linear heads enter the corner clip together.
+        // Align the circular runner's rounded cap with the straight runner at
+        // the corner tangent, then hold it in the centered position while the
+        // snake body passes.
         const cornerAdvance = index % 2 === 1 ? -CORNER_ADVANCE_RATIO * geometry.lapSeconds : 0;
         segments[index]?.style.setProperty('--ring-button-loader-delay', `${delay + cornerAdvance}s`);
       });

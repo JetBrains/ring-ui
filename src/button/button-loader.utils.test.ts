@@ -6,8 +6,8 @@ describe('Button loader geometry', () => {
     const perimeter = 2 * (58 + 22) - (8 - 2 * Math.PI) * 3;
 
     expect(geometry.perimeter).to.be.closeTo(perimeter, 1e-9);
-    expect(geometry.leftCornerSize).to.equal(5);
-    expect(geometry.rightCornerSize).to.equal(5);
+    expect(geometry.leftCornerSize).to.equal(4);
+    expect(geometry.rightCornerSize).to.equal(4);
     expect(geometry.leftCornerDiameter).to.equal(8);
     expect(geometry.rightCornerDiameter).to.equal(8);
     expect(geometry.snakeLength).to.be.closeTo(perimeter * 0.36, 1e-9);
@@ -38,8 +38,8 @@ describe('Button loader geometry', () => {
 
     expect(geometry.leftRadius).to.equal(3);
     expect(geometry.rightRadius).to.equal(3);
-    expect(geometry.leftCornerSize).to.equal(5);
-    expect(geometry.rightCornerSize).to.equal(5);
+    expect(geometry.leftCornerSize).to.equal(4);
+    expect(geometry.rightCornerSize).to.equal(4);
     expect(geometry.leftCornerDiameter).to.equal(8);
     expect(geometry.rightCornerDiameter).to.equal(8);
     expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
@@ -69,7 +69,7 @@ describe('Button loader geometry', () => {
 
     expect(geometry.leftRadius).to.equal(3);
     expect(geometry.rightRadius).to.equal(0);
-    expect(geometry.leftCornerSize).to.equal(5);
+    expect(geometry.leftCornerSize).to.equal(4);
     expect(geometry.rightCornerSize).to.equal(0);
     expect(geometry.leftCornerDiameter).to.equal(8);
     expect(geometry.rightCornerDiameter).to.equal(0);
