@@ -601,7 +601,7 @@
 
     animation-name: button-loader-corner;
 
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.5424 2.2792A3 3 0 1 1 5.7208 6.4576' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.8787 1.8787A3 3 0 0 1 6.1213 6.1213' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
 
     mask-repeat: no-repeat;
 
@@ -747,20 +747,20 @@
 
 @keyframes button-loader-corner {
   0% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 90deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 135deg));
   }
 
   3% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 35deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 45deg));
   }
 
   36% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 35deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 45deg));
   }
 
   39%,
   100% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 90deg));
+    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 135deg));
   }
 }
 
