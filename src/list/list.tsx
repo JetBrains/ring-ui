@@ -21,7 +21,7 @@ import {
 } from 'react-virtualized';
 import {AutoSizer, type Size} from 'react-virtualized-auto-sizer';
 import deprecate from 'util-deprecate';
-import memoizeOne from 'memoize-one';
+import {memoizeOne} from 'memoize-one';
 
 import dataTests from '../global/data-tests';
 import getUID from '../global/get-uid';
