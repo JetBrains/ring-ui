@@ -383,13 +383,21 @@
 }
 
 .loader.inline:not(.visibleButton) {
-  overflow: hidden;
-
   color: rgba(0, 0, 0, 0);
 }
 
 .loader.inline:not(.visibleButton) > * {
   opacity: 0;
+}
+
+.loaderSweepWrapper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  overflow: hidden;
 }
 
 .loaderSweep {
@@ -406,8 +414,8 @@
   mask-image: linear-gradient(90deg, #000 0%, #000 40%, rgba(0, 0, 0, 0.35) 50%, #000 60%, #000 100%);  /* stylelint-disable-line color-no-hex */
 }
 
-/* triple selector to override .loader.inline:not(.visibleButton) > * */
-.loaderSweep.loaderSweep.loaderSweep {
+/* Keep the animated copy visible while the original children are hidden. */
+.loader.inline > .loaderSweepWrapper {
   opacity: 1;
 }
 
