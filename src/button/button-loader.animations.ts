@@ -19,13 +19,23 @@ function createKeyframes(name: string, timing: ButtonLoaderCornerTiming) {
   const angle = 'var(--ring-button-loader-corner-angle)';
   const rotate = (value: number) =>
     `rotate(calc(${angle} ${value < 0 ? '-' : '+'} ${formatNumber(Math.abs(value))}deg))`;
+  const headCenterSpan = timing.headCenterRatio - timing.headEntryRatio;
+  const tailStartProgress = (timing.tailStartRatio - timing.headEntryRatio) / headCenterSpan;
+  const tailStartRotation =
+    timing.tailStartRatio < timing.headCenterRatio ? -timing.headEntryRotation * (1 - tailStartProgress) : 0;
 
   return `@keyframes ${name} {
     0% { transform: ${rotate(-IDLE_ROTATION)}; }
-    ${formatPercent(timing.headEntryRatio)} { transform: ${rotate(-timing.headEntryRotation)}; }
-    ${formatPercent(timing.headExitRatio)} { transform: ${rotate(-timing.headExitRotation)}; }
-    ${formatPercent(timing.headCenterRatio)} { transform: ${rotate(0)}; }
-    ${formatPercent(timing.tailStartRatio)} { transform: ${rotate(0)}; }
+    ${formatPercent(timing.headEntryRatio)} { transform: ${rotate(-timing.headEntryRotation)}; }${
+      timing.headExitRatio < timing.tailStartRatio
+        ? `\n    ${formatPercent(timing.headExitRatio)} { transform: ${rotate(-timing.headExitRotation)}; }`
+        : ''
+    }${
+      timing.headCenterRatio < timing.tailStartRatio
+        ? `\n    ${formatPercent(timing.headCenterRatio)} { transform: ${rotate(0)}; }`
+        : ''
+    }
+    ${formatPercent(timing.tailStartRatio)} { transform: ${rotate(tailStartRotation)}; }
     ${formatPercent(timing.tailEntryRatio)} { transform: ${rotate(timing.tailEntryRotation)}; }
     ${formatPercent(timing.tailExitRatio)} { transform: ${rotate(timing.tailExitRotation)}; }
     ${formatPercent(timing.idleRatio)}, 100% { transform: ${rotate(IDLE_ROTATION)}; }
