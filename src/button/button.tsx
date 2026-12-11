@@ -143,6 +143,17 @@ export class Button extends PureComponent<ButtonProps> {
       children: (
         <>
           {loader && !isInline && <div className={styles.loaderBackground} />}
+          {loader && isInline && (
+            <div aria-hidden className={styles.loaderSweepWrapper}>
+              {/* Two containers animated in opposite directions to animate the mask by
+                  translating it, while a dedicated clipping wrapper preserves the button's baseline. */}
+              <div className={styles.loaderSweep}>
+                <div className={styles.loaderSweepInner}>
+                  <span className={classNames(styles.loaderSweepContent, delayed && styles.delayed)}>{content}</span>
+                </div>
+              </div>
+            </div>
+          )}
           {content}
         </>
       ),

@@ -383,10 +383,58 @@
 }
 
 .loader.inline {
-  animation-name: text-loading;
-  animation-duration: 1200ms;
-  animation-iteration-count: infinite;
+  color: rgba(0, 0, 0, 0);
 }
+
+.loader.inline > * {
+  opacity: 0;
+}
+
+.loaderSweepWrapper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  overflow: hidden;
+}
+
+.loaderSweep {
+  position: absolute;
+  top: 0;
+  right: -100%;
+  bottom: 0;
+  left: -100%;
+
+  padding: 0 100%;
+
+  animation: sweep 1.26s linear infinite;
+
+  mask-image: linear-gradient(90deg, #000 0%, #000 40%, rgba(0, 0, 0, 0.35) 50%, #000 60%, #000 100%);  /* stylelint-disable-line color-no-hex */
+}
+
+/* Keep the animated copy visible while the original children are hidden. */
+.loader.inline > .loaderSweepWrapper {
+  opacity: 1;
+}
+
+.loaderSweepInner {           /* same box, opposite transform: content stays put */
+  animation: sweep-back 1.26s linear infinite;
+}
+
+/* The outer button hides text with transparent color while loading; this copy shows the state-specific color. */
+.loaderSweepContent {
+  color: var(--ring-button-text-color);
+}
+
+.disabled .loaderSweepContent {
+  color: var(--ring-button-disabled-text-color);
+}
+
+@keyframes sweep { from { transform: translateX(-33.3333%); } to { transform: translateX(33.3333%); } }
+
+@keyframes sweep-back { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 
 .loaderBackground {
   position: absolute;
@@ -466,11 +514,5 @@
 
   to {
     transform: translateX(0);
-  }
-}
-
-@keyframes text-loading {
-  50% {
-    opacity: 0.5;
   }
 }
