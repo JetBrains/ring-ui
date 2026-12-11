@@ -20,7 +20,7 @@ const SEGMENT_COUNT = 8;
 const BORDER_INSET = 1;
 
 const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
-const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + 2 * BORDER_INSET);
+const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + BORDER_INSET);
 const getCornerDiameter = (radius: number) => (radius === 0 ? 0 : 2 * (radius + BORDER_INSET));
 
 function parseOuterRadius(value: string) {
