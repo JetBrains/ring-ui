@@ -70,6 +70,8 @@ function ButtonLoaderSnake() {
       return undefined;
     }
 
+    const styleRoot = snake.getRootNode() as Document | ShadowRoot;
+
     const updateGeometry = () => {
       const geometry = getButtonLoaderGeometry(host);
       const geometryKey = JSON.stringify(geometry);
@@ -107,11 +109,11 @@ function ButtonLoaderSnake() {
       const leftCornerAnimation =
         geometry.leftCornerTiming.transitionRatio === 0
           ? undefined
-          : acquireButtonLoaderCornerAnimation(geometry.leftCornerTiming);
+          : acquireButtonLoaderCornerAnimation(geometry.leftCornerTiming, styleRoot);
       const rightCornerAnimation =
         geometry.rightCornerTiming.transitionRatio === 0
           ? undefined
-          : acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming);
+          : acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming, styleRoot);
       const previousAnimations = cornerAnimationsRef.current;
       cornerAnimationsRef.current = {left: leftCornerAnimation, right: rightCornerAnimation};
 
