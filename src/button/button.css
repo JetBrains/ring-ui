@@ -382,11 +382,11 @@
   box-shadow: var(--ring-button-shadow) var(--ring-button-default-border-color);
 }
 
-.loader.inline:not(.visibleButton) {
+.loader.inline {
   color: rgba(0, 0, 0, 0);
 }
 
-.loader.inline:not(.visibleButton) > * {
+.loader.inline > * {
   opacity: 0;
 }
 
@@ -421,6 +421,11 @@
 
 .loaderSweepInner {           /* same box, opposite transform: content stays put */
   animation: sweep-back 1.26s linear infinite;
+}
+
+/* The outer button hides text with transparent color while loading; this copy shows the state-specific color. */
+.loaderSweepContent {
+  color: var(--ring-button-text-color);
 }
 
 @keyframes sweep { from { transform: translateX(-33.3333%); } to { transform: translateX(33.3333%); } }
