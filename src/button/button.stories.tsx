@@ -39,6 +39,7 @@ export const basic = () => (
             {title: 'Ghost', ghost: true, inline: false},
             {title: 'Danger', danger: true, inline: false},
             {title: 'Inline', inline: true},
+            {title: 'Primary Inline', primary: true, inline: true},
             {title: 'Ghost Inline', ghost: true, inline: true},
             {title: 'Danger Inline', danger: true, inline: true},
             {
