@@ -1,5 +1,5 @@
 import {type Ref, type RefCallback} from 'react';
-import memoizeOne from 'memoize-one';
+import {memoizeOne} from 'memoize-one';
 
 function setRef<T>(ref: Ref<T> | undefined, value: T | null): ReturnType<RefCallback<T>> {
   if (typeof ref === 'function') {

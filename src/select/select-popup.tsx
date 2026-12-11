@@ -13,7 +13,7 @@ import {
 import * as React from 'react';
 import classNames from 'classnames';
 import searchIcon from '@jetbrains/icons/search';
-import memoizeOne from 'memoize-one';
+import {memoizeOne} from 'memoize-one';
 
 import Icon, {type IconType} from '../icon/icon';
 import Popup, {getPopupContainer} from '../popup/popup';
