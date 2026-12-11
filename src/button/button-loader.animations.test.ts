@@ -34,6 +34,20 @@ describe('Button loader corner animations', () => {
     expect(getKeyframesText(first.name)).to.not.exist;
   });
 
+  it('should install keyframes in the loader shadow root', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadowRoot = host.attachShadow({mode: 'open'});
+    const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
+    const animation = acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming, shadowRoot);
+    const style = shadowRoot.querySelector('style');
+
+    expect(style?.textContent).to.include(`@keyframes ${animation.name}`);
+    animation.release();
+    expect(style?.textContent).to.not.include(`@keyframes ${animation.name}`);
+    host.remove();
+  });
+
   it('should keep circular corner rotation monotonic when phases overlap', () => {
     const geometry = calculateButtonLoaderGeometry(24, 24, 24, 24);
     const timing = geometry.rightCornerTiming;
