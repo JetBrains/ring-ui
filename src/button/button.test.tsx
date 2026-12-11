@@ -28,6 +28,40 @@ describe('Button', () => {
     expect(className).to.include(styles.short);
   });
 
+  it('should render the block loader snake', () => {
+    render(<Button loader>{'Button'}</Button>);
+
+    const button = screen.getByRole('button');
+    const snake = button.querySelector(`.${styles.loaderSnake}`);
+    expect(snake).to.exist;
+    expect(snake).to.have.attribute('aria-hidden', 'true');
+    expect(snake?.getAttribute('style')).to.include('--ring-button-loader-perimeter');
+    expect(snake?.getAttribute('style')).to.include('--ring-button-loader-right-corner-mask');
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment}`)).to.have.length(8);
+
+    expect(button.querySelector('.loaderBackground')).to.not.exist;
+  });
+
+  it('should not render the block loader snake for inline buttons', () => {
+    render(
+      <Button loader inline>
+        {'Button'}
+      </Button>,
+    );
+
+    expect(screen.getByRole('button').querySelector(`.${styles.loaderSnake}`)).to.not.exist;
+  });
+
+  it('should render the block loader snake for button links', () => {
+    render(
+      <Button loader href='http://www.jetbrains.com'>
+        {'Button'}
+      </Button>,
+    );
+
+    expect(screen.getByRole('button').querySelector(`.${styles.loaderSnake}`)).to.exist;
+  });
+
   describe('transparent modifier', () => {
     it('should apply transparent modifier', () => {
       render(<Button transparent />);
