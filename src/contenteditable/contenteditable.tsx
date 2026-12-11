@@ -41,7 +41,8 @@ class ContentEditableBase extends Component<Omit<ContentEditableBaseProps, '__ht
   }
 
   // Children are rendered here and cloned into the editable node, so React never reconciles user-edited DOM
-  container = document.createElement('div');
+  // An inactive document isolates portal event listeners from the visible page's style calculations in WebKit.
+  container = document.implementation.createHTMLDocument('').createElement('div');
   node: HTMLDivElement | null = null;
   html: string | null = null;
 
