@@ -1,3 +1,19 @@
+export interface ButtonLoaderCornerTiming {
+  transitionRatio: number;
+  headEntryRatio: number;
+  headAdvanceRatio: number;
+  headExitRatio: number;
+  headCenterRatio: number;
+  tailStartRatio: number;
+  tailEntryRatio: number;
+  tailExitRatio: number;
+  idleRatio: number;
+  headEntryRotation: number;
+  headExitRotation: number;
+  tailEntryRotation: number;
+  tailExitRotation: number;
+}
+
 export interface ButtonLoaderGeometry {
   leftRadius: number;
   rightRadius: number;
@@ -5,6 +21,10 @@ export interface ButtonLoaderGeometry {
   rightCornerSize: number;
   leftCornerDiameter: number;
   rightCornerDiameter: number;
+  leftCornerMask: string;
+  rightCornerMask: string;
+  leftCornerTiming: ButtonLoaderCornerTiming;
+  rightCornerTiming: ButtonLoaderCornerTiming;
   perimeter: number;
   snakeLength: number;
   lapSeconds: number;
@@ -18,10 +38,86 @@ const MAX_LAP_SECONDS = 3.6;
 const SHIMMER_LAP_RATIO = 1.5;
 const SEGMENT_COUNT = 8;
 const BORDER_INSET = 1;
+const MASK_STROKE_WIDTH = 2;
+const MASK_CAP_RADIUS = 1;
+const RIGHT_ANGLE = 90;
+const DIAGONAL_ANGLE = 45;
+const FULL_ROTATION = 180;
+const CSS_NUMBER_PRECISION = 4;
+const SEAM_OVERLAP_PX = 0.25;
 
 const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
 const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + BORDER_INSET);
 const getCornerDiameter = (radius: number) => (radius === 0 ? 0 : 2 * (radius + BORDER_INSET));
+
+function formatMaskNumber(value: number) {
+  return Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
+}
+
+function getCornerMask(radius: number) {
+  if (radius === 0) {
+    return 'none';
+  }
+
+  const diameter = getCornerDiameter(radius);
+  const center = radius + BORDER_INSET;
+  const endpointOffset = radius / Math.SQRT2;
+  const start = formatMaskNumber(center - endpointOffset);
+  const end = formatMaskNumber(center + endpointOffset);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${diameter} ${diameter}'><path d='M${start} ${start}A${radius} ${radius} 0 0 1 ${end} ${end}' fill='none' stroke='black' stroke-width='${MASK_STROKE_WIDTH}' stroke-linecap='round'/></svg>`;
+
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerTiming {
+  if (radius === 0 || perimeter === 0) {
+    return {
+      transitionRatio: 0,
+      headEntryRatio: 0,
+      headAdvanceRatio: 0,
+      headExitRatio: 0,
+      headCenterRatio: 0,
+      tailStartRatio: 0,
+      tailEntryRatio: 0,
+      tailExitRatio: 0,
+      idleRatio: 0,
+      headEntryRotation: 0,
+      headExitRotation: 0,
+      tailEntryRotation: 0,
+      tailExitRotation: 0,
+    };
+  }
+
+  const transitionRatio = getCornerLength(radius) / perimeter;
+  const capAngle = (Math.asin(MASK_CAP_RADIUS / radius) * FULL_ROTATION) / Math.PI;
+  const entryAngle = Math.max(0, DIAGONAL_ANGLE - capAngle);
+  const exitAngle = Math.min(RIGHT_ANGLE, DIAGONAL_ANGLE + capAngle);
+  const headEntryRatio = transitionRatio * (entryAngle / RIGHT_ANGLE);
+  // Advance the circular cap slightly to bridge antialiasing at the segment seam.
+  const headAdvanceRatio = headEntryRatio + SEAM_OVERLAP_PX / perimeter;
+  const headExitRatio = headEntryRatio + transitionRatio;
+  const headCenterRatio = transitionRatio * ((FULL_ROTATION - entryAngle) / RIGHT_ANGLE);
+  const tailEntryRatio = headEntryRatio + SNAKE_LENGTH_RATIO;
+  const tailStartRatio = tailEntryRatio - transitionRatio * (exitAngle / RIGHT_ANGLE);
+  const tailExitRatio = tailEntryRatio + transitionRatio;
+  const idleRatio = tailStartRatio + (FULL_ROTATION * transitionRatio) / RIGHT_ANGLE;
+
+  return {
+    transitionRatio,
+    headEntryRatio,
+    headAdvanceRatio,
+    headExitRatio,
+    headCenterRatio,
+    tailStartRatio,
+    tailEntryRatio,
+    tailExitRatio,
+    idleRatio,
+    headEntryRotation: FULL_ROTATION - entryAngle,
+    headExitRotation: RIGHT_ANGLE - entryAngle,
+    tailEntryRotation: exitAngle,
+    tailExitRotation: RIGHT_ANGLE + exitAngle,
+  };
+}
 
 function parseOuterRadius(value: string) {
   const radius = parseFloat(value);
@@ -60,6 +156,10 @@ export function calculateButtonLoaderGeometry(
       rightCornerSize: getCornerSize(rightRadius),
       leftCornerDiameter: getCornerDiameter(leftRadius),
       rightCornerDiameter: getCornerDiameter(rightRadius),
+      leftCornerMask: getCornerMask(leftRadius),
+      rightCornerMask: getCornerMask(rightRadius),
+      leftCornerTiming: getCornerTiming(leftRadius, perimeter),
+      rightCornerTiming: getCornerTiming(rightRadius, perimeter),
       perimeter,
       snakeLength: 0,
       lapSeconds: 0,
@@ -84,6 +184,10 @@ export function calculateButtonLoaderGeometry(
     rightCornerSize: getCornerSize(rightRadius),
     leftCornerDiameter: getCornerDiameter(leftRadius),
     rightCornerDiameter: getCornerDiameter(rightRadius),
+    leftCornerMask: getCornerMask(leftRadius),
+    rightCornerMask: getCornerMask(rightRadius),
+    leftCornerTiming: getCornerTiming(leftRadius, perimeter),
+    rightCornerTiming: getCornerTiming(rightRadius, perimeter),
     perimeter,
     snakeLength,
     lapSeconds,
@@ -93,8 +197,9 @@ export function calculateButtonLoaderGeometry(
 }
 
 export function getButtonLoaderGeometry(element: HTMLElement): ButtonLoaderGeometry {
-  const {width, height} = element.getBoundingClientRect();
   const computedStyle = getComputedStyle(element);
+  const width = parseFloat(computedStyle.width);
+  const height = parseFloat(computedStyle.height);
 
   return calculateButtonLoaderGeometry(
     width,
