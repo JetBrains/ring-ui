@@ -390,8 +390,6 @@
   z-index: 0;
 
   cursor: auto;
-
-  background-color: var(--ring-button-disabled-background-color);
 }
 
 .loader.secondary.block {
@@ -399,6 +397,8 @@
 }
 
 .loader.block {
+  background-color: var(--ring-button-disabled-background-color);
+
   box-shadow: var(--ring-button-shadow) var(--ring-button-default-border-color);
 }
 
@@ -515,13 +515,13 @@
 
 .loaderSegmentTop {
   top: 0;
-  left: calc(1px + var(--ring-button-loader-left-radius));
+  left: calc(0.5px + var(--ring-button-loader-left-radius));
 
-  width: calc(100% - 2px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
+  width: calc(100% - 1px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
 
   &::before {
     top: 0;
-    left: calc(-1 * var(--ring-button-loader-snake-length));
+    left: calc(1px - var(--ring-button-loader-snake-length));
 
     width: var(--ring-button-loader-snake-length);
     height: 2px;
@@ -533,13 +533,13 @@
 }
 
 .loaderSegmentRight {
-  top: calc(1px + var(--ring-button-loader-right-radius));
+  top: calc(0.5px + var(--ring-button-loader-right-radius));
   right: 0;
 
-  height: calc(100% - 2px - 2 * var(--ring-button-loader-right-radius));
+  height: calc(100% - 1px - 2 * var(--ring-button-loader-right-radius));
 
   &::before {
-    top: calc(-1 * var(--ring-button-loader-snake-length));
+    top: calc(1px - var(--ring-button-loader-snake-length));
     left: 0;
 
     width: 2px;
@@ -552,14 +552,14 @@
 }
 
 .loaderSegmentBottom {
-  right: calc(1px + var(--ring-button-loader-right-radius));
+  right: calc(0.5px + var(--ring-button-loader-right-radius));
   bottom: 0;
 
-  width: calc(100% - 2px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
+  width: calc(100% - 1px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
 
   &::before {
     top: 0;
-    right: calc(-1 * var(--ring-button-loader-snake-length));
+    right: calc(-1px - var(--ring-button-loader-snake-length));
 
     width: var(--ring-button-loader-snake-length);
     height: 2px;
@@ -571,13 +571,13 @@
 }
 
 .loaderSegmentLeft {
-  top: calc(1px + var(--ring-button-loader-left-radius));
+  top: calc(0.5px + var(--ring-button-loader-left-radius));
   left: 0;
 
-  height: calc(100% - 2px - 2 * var(--ring-button-loader-left-radius));
+  height: calc(100% - 1px - 2 * var(--ring-button-loader-left-radius));
 
   &::before {
-    bottom: calc(-1 * var(--ring-button-loader-snake-length));
+    bottom: calc(-1px - var(--ring-button-loader-snake-length));
     left: 0;
 
     width: 2px;
@@ -599,9 +599,9 @@
 
     transform: rotate(calc(var(--ring-button-loader-corner-angle) + 90deg));
 
-    animation-name: button-loader-corner;
+    animation-name: var(--ring-button-loader-corner-animation-name, none);
 
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.8787 1.8787A3 3 0 0 1 6.1213 6.1213' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: var(--ring-button-loader-corner-mask, none);
 
     mask-repeat: no-repeat;
 
@@ -612,7 +612,7 @@
 .loaderSegmentTopRight {
   --ring-button-loader-corner-size: var(--ring-button-loader-right-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-right-corner-diameter);
-  --ring-button-loader-radius: var(--ring-button-loader-right-radius);
+  --ring-button-loader-corner-mask: var(--ring-button-loader-right-corner-mask);
   --ring-button-loader-corner-angle: 0deg;
 
   top: 0;
@@ -630,7 +630,7 @@
 .loaderSegmentBottomRight {
   --ring-button-loader-corner-size: var(--ring-button-loader-right-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-right-corner-diameter);
-  --ring-button-loader-radius: var(--ring-button-loader-right-radius);
+  --ring-button-loader-corner-mask: var(--ring-button-loader-right-corner-mask);
   --ring-button-loader-corner-angle: 90deg;
 
   right: 0;
@@ -648,7 +648,7 @@
 .loaderSegmentBottomLeft {
   --ring-button-loader-corner-size: var(--ring-button-loader-left-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-left-corner-diameter);
-  --ring-button-loader-radius: var(--ring-button-loader-left-radius);
+  --ring-button-loader-corner-mask: var(--ring-button-loader-left-corner-mask);
   --ring-button-loader-corner-angle: 180deg;
 
   bottom: 0;
@@ -666,7 +666,7 @@
 .loaderSegmentTopLeft {
   --ring-button-loader-corner-size: var(--ring-button-loader-left-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-left-corner-diameter);
-  --ring-button-loader-radius: var(--ring-button-loader-left-radius);
+  --ring-button-loader-corner-mask: var(--ring-button-loader-left-corner-mask);
   --ring-button-loader-corner-angle: 270deg;
 
   top: 0;
@@ -742,38 +742,6 @@
 
   to {
     transform: translateY(calc(-1 * var(--ring-button-loader-perimeter)));
-  }
-}
-
-@keyframes button-loader-corner {
-  0% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 180deg));
-  }
-
-  0.85% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 154.5deg));
-  }
-
-  3.85% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) - 64.5deg));
-  }
-
-  6%,
-  34.7% {
-    transform: rotate(var(--ring-button-loader-corner-angle));
-  }
-
-  36.85% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 64.5deg));
-  }
-
-  39.85% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 154.5deg));
-  }
-
-  40.7%,
-  100% {
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 180deg));
   }
 }
 

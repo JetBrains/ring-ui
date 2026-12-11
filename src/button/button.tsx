@@ -8,11 +8,13 @@ import Icon, {type IconProps, type IconType, Size} from '../icon/icon';
 import ClickableLink, {type ClickableLinkProps} from '../link/clickable-link';
 import {type ControlsHeight, ControlsHeightContext} from '../global/controls-height';
 import {getButtonClasses} from './button.classes';
+import {acquireButtonLoaderCornerAnimation} from './button-loader.animations';
 import {getButtonLoaderGeometry} from './button-loader.utils';
 
 import styles from './button.css';
 
-const CORNER_ADVANCE_RATIO = 0.0085;
+const TOP_RIGHT_CORNER_INDEX = 1;
+const BOTTOM_RIGHT_CORNER_INDEX = 3;
 
 export interface ButtonBaseProps {
   height?: ControlsHeight | undefined;
@@ -54,6 +56,10 @@ export type ButtonProps = ButtonButtonProps | ButtonLinkProps;
 
 function ButtonLoaderSnake() {
   const snakeRef = useRef<HTMLSpanElement>(null);
+  const cornerAnimationsRef = useRef<{
+    left?: ReturnType<typeof acquireButtonLoaderCornerAnimation>;
+    right?: ReturnType<typeof acquireButtonLoaderCornerAnimation>;
+  }>({});
 
   useLayoutEffect(() => {
     const snake = snakeRef.current;
@@ -73,19 +79,48 @@ function ButtonLoaderSnake() {
       style.setProperty('--ring-button-loader-right-corner-size', `${geometry.rightCornerSize}px`);
       style.setProperty('--ring-button-loader-left-corner-diameter', `${geometry.leftCornerDiameter}px`);
       style.setProperty('--ring-button-loader-right-corner-diameter', `${geometry.rightCornerDiameter}px`);
+      style.setProperty('--ring-button-loader-left-corner-mask', geometry.leftCornerMask);
+      style.setProperty('--ring-button-loader-right-corner-mask', geometry.rightCornerMask);
       style.setProperty('--ring-button-loader-perimeter', `${geometry.perimeter}px`);
       style.setProperty('--ring-button-loader-snake-length', `${geometry.snakeLength}px`);
       style.setProperty('--ring-button-loader-lap-duration', `${geometry.lapSeconds}s`);
       style.setProperty('--ring-button-loader-shimmer-duration', `${geometry.shimmerSeconds}s`);
 
+      const leftCornerAnimation =
+        geometry.leftCornerTiming.transitionRatio === 0
+          ? undefined
+          : acquireButtonLoaderCornerAnimation(geometry.leftCornerTiming);
+      const rightCornerAnimation =
+        geometry.rightCornerTiming.transitionRatio === 0
+          ? undefined
+          : acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming);
+      const previousAnimations = cornerAnimationsRef.current;
+      cornerAnimationsRef.current = {left: leftCornerAnimation, right: rightCornerAnimation};
+
       const segments = Array.from(snake.children) as HTMLElement[];
       geometry.segmentDelays.forEach((delay, index) => {
-        // Align the circular runner's rounded cap with the straight runner at
-        // the corner tangent, then hold it in the centered position while the
-        // snake body passes.
-        const cornerAdvance = index % 2 === 1 ? -CORNER_ADVANCE_RATIO * geometry.lapSeconds : 0;
-        segments[index]?.style.setProperty('--ring-button-loader-delay', `${delay + cornerAdvance}s`);
+        const segment = segments[index];
+        if (!segment) {
+          return;
+        }
+
+        if (index % 2 === 0) {
+          segment.style.setProperty('--ring-button-loader-delay', `${delay}s`);
+          return;
+        }
+
+        const isRightCorner = index === TOP_RIGHT_CORNER_INDEX || index === BOTTOM_RIGHT_CORNER_INDEX;
+        const timing = isRightCorner ? geometry.rightCornerTiming : geometry.leftCornerTiming;
+        const animation = isRightCorner ? rightCornerAnimation : leftCornerAnimation;
+        segment.style.setProperty('--ring-button-loader-corner-animation-name', animation?.name ?? 'none');
+        segment.style.setProperty(
+          '--ring-button-loader-delay',
+          `${delay - timing.headAdvanceRatio * geometry.lapSeconds}s`,
+        );
       });
+
+      previousAnimations.left?.release();
+      previousAnimations.right?.release();
     };
 
     updateGeometry();
@@ -93,7 +128,12 @@ function ButtonLoaderSnake() {
     const resizeObserver = new ResizeObserver(updateGeometry);
     resizeObserver.observe(host);
 
-    return () => resizeObserver.disconnect();
+    return () => {
+      resizeObserver.disconnect();
+      cornerAnimationsRef.current.left?.release();
+      cornerAnimationsRef.current.right?.release();
+      cornerAnimationsRef.current = {};
+    };
   }, []);
 
   return (

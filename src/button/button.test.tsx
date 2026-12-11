@@ -36,7 +36,9 @@ describe('Button', () => {
     expect(snake).to.exist;
     expect(snake).to.have.attribute('aria-hidden', 'true');
     expect(snake?.getAttribute('style')).to.include('--ring-button-loader-perimeter');
+    expect(snake?.getAttribute('style')).to.include('--ring-button-loader-right-corner-mask');
     expect(snake?.querySelectorAll(`.${styles.loaderSegment}`)).to.have.length(8);
+
     expect(button.querySelector('.loaderBackground')).to.not.exist;
   });
 

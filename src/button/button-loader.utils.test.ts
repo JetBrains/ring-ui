@@ -21,14 +21,13 @@ describe('Button loader geometry', () => {
 
   it('should read geometry from the host element', () => {
     const element = document.createElement('button');
-    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
-      width: 60,
-      height: 24,
-    } as DOMRect);
+
     vi.stubGlobal(
       'getComputedStyle',
       () =>
         ({
+          width: '60px',
+          height: '24px',
           borderTopLeftRadius: '4px',
           borderTopRightRadius: '4px',
         }) as CSSStyleDeclaration,
@@ -45,11 +44,57 @@ describe('Button loader geometry', () => {
     expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
   });
 
+  it('should measure untransformed host dimensions', () => {
+    const element = document.createElement('button');
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({width: 120, height: 48} as DOMRect);
+
+    vi.stubGlobal(
+      'getComputedStyle',
+      () =>
+        ({
+          width: '60px',
+          height: '24px',
+          borderTopLeftRadius: '4px',
+          borderTopRightRadius: '4px',
+        }) as CSSStyleDeclaration,
+    );
+
+    const geometry = getButtonLoaderGeometry(element);
+
+    expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
+  });
+
+  it('should derive corner timing from its arc length', () => {
+    const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
+    const timing = geometry.rightCornerTiming;
+    const cornerRatio = (Math.PI * 3) / 2 / geometry.perimeter;
+
+    expect(timing.headExitRatio - timing.headEntryRatio).to.be.closeTo(cornerRatio, 1e-9);
+    expect(timing.headAdvanceRatio).to.be.greaterThan(timing.headEntryRatio);
+    expect(timing.tailEntryRatio - timing.headEntryRatio).to.be.closeTo(0.36, 1e-9);
+    expect(timing.idleRatio - timing.tailStartRatio).to.be.closeTo(2 * cornerRatio, 1e-9);
+  });
+
+  it('should generate a corner mask from the measured radius', () => {
+    const geometry = calculateButtonLoaderGeometry(60, 24, 8, 8);
+    const mask = decodeURIComponent(geometry.leftCornerMask);
+
+    expect(mask).to.include("viewBox='0 0 16 16'");
+    expect(mask).to.include('A7 7 0 0 1 12.9497 12.9497');
+    expect(mask).to.include("stroke-width='2'");
+  });
+
   it('should cap the lap time for large buttons', () => {
     const geometry = calculateButtonLoaderGeometry(360, 28, 4, 4);
 
     expect(geometry.lapSeconds).to.equal(3.6);
     expect(geometry.shimmerSeconds).to.equal(5.4);
+
+    const cornerRatio = (Math.PI * 3) / 2 / geometry.perimeter;
+    expect(geometry.rightCornerTiming.headExitRatio - geometry.rightCornerTiming.headEntryRatio).to.be.closeTo(
+      cornerRatio,
+      1e-9,
+    );
   });
 
   it('should support square corners', () => {
@@ -61,6 +106,10 @@ describe('Button loader geometry', () => {
     expect(geometry.rightCornerSize).to.equal(0);
     expect(geometry.leftCornerDiameter).to.equal(0);
     expect(geometry.rightCornerDiameter).to.equal(0);
+    expect(geometry.leftCornerMask).to.equal('none');
+    expect(geometry.rightCornerMask).to.equal('none');
+    expect(geometry.leftCornerTiming.transitionRatio).to.equal(0);
+    expect(geometry.rightCornerTiming.transitionRatio).to.equal(0);
     expect(geometry.perimeter).to.equal(2 * (60 - 2) + 2 * (24 - 2));
   });
 
