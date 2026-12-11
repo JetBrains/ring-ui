@@ -144,9 +144,8 @@ function ButtonLoaderSnake() {
     // changes without changing the button size.
     const styleObserver = new MutationObserver(updateGeometry);
     styleObserver.observe(host, {attributes: true, attributeFilter: ['class', 'style']});
-    const parentElement = host.parentElement;
-    if (parentElement) {
-      styleObserver.observe(parentElement, {
+    for (let ancestor = host.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      styleObserver.observe(ancestor, {
         attributes: true,
         attributeFilter: ['class', 'style'],
         childList: true,
