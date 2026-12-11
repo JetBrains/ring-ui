@@ -1,4 +1,4 @@
-import {createRef, PureComponent, type ButtonHTMLAttributes} from 'react';
+import {createRef, PureComponent, useLayoutEffect, useRef, type ButtonHTMLAttributes} from 'react';
 import * as React from 'react';
 import classNames from 'classnames';
 import chevronDown from '@jetbrains/icons/chevron-down';
@@ -8,6 +8,7 @@ import Icon, {type IconProps, type IconType, Size} from '../icon/icon';
 import ClickableLink, {type ClickableLinkProps} from '../link/clickable-link';
 import {type ControlsHeight, ControlsHeightContext} from '../global/controls-height';
 import {getButtonClasses} from './button.classes';
+import {getButtonLoaderGeometry} from './button-loader.utils';
 
 import styles from './button.css';
 
@@ -48,6 +49,56 @@ export interface ButtonLinkProps extends ClickableLinkProps, ButtonBaseProps {
 }
 
 export type ButtonProps = ButtonButtonProps | ButtonLinkProps;
+
+function ButtonLoaderSnake() {
+  const snakeRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const snake = snakeRef.current;
+    const host = snake?.parentElement;
+
+    if (!snake || !host) {
+      return undefined;
+    }
+
+    const updateGeometry = () => {
+      const geometry = getButtonLoaderGeometry(host);
+      const style = snake.style;
+
+      style.setProperty('--ring-button-loader-left-radius', `${geometry.leftRadius}px`);
+      style.setProperty('--ring-button-loader-right-radius', `${geometry.rightRadius}px`);
+      style.setProperty('--ring-button-loader-perimeter', `${geometry.perimeter}px`);
+      style.setProperty('--ring-button-loader-snake-length', `${geometry.snakeLength}px`);
+      style.setProperty('--ring-button-loader-lap-duration', `${geometry.lapSeconds}s`);
+      style.setProperty('--ring-button-loader-shimmer-duration', `${geometry.shimmerSeconds}s`);
+
+      const segments = Array.from(snake.children) as HTMLElement[];
+      geometry.segmentDelays.forEach((delay, index) => {
+        segments[index]?.style.setProperty('--ring-button-loader-delay', `${delay}s`);
+      });
+    };
+
+    updateGeometry();
+
+    const resizeObserver = new ResizeObserver(updateGeometry);
+    resizeObserver.observe(host);
+
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  return (
+    <span ref={snakeRef} aria-hidden className={styles.loaderSnake}>
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentTop)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentTopRight)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentRight)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottomRight)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottom)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottomLeft)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentLeft)} />
+      <span className={classNames(styles.loaderSegment, styles.loaderSegmentTopLeft)} />
+    </span>
+  );
+}
 
 function removeLinkProps(props: ButtonLinkProps) {
   const {
@@ -142,7 +193,7 @@ export class Button extends PureComponent<ButtonProps> {
       className: classes,
       children: (
         <>
-          {loader && !isInline && <div className={styles.loaderBackground} />}
+          {loader && !isInline && <ButtonLoaderSnake />}
           {loader && isInline && (
             <div aria-hidden className={styles.loaderSweepWrapper}>
               {/* Two containers animated in opposite directions to animate the mask by
