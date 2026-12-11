@@ -27,9 +27,9 @@ single.parameters = {screenshots: {skip: true}};
 export const basic = () => (
   <div className='buttons'>
     {[ControlsHeight.S, ControlsHeight.M, ControlsHeight.L].map(height => (
-      <>
+      <Fragment key={height}>
         <H2>{`Height ${height}`}</H2>
-        <ControlsHeightContext value={height} key={height}>
+        <ControlsHeightContext value={height}>
           {[
             {title: 'Regular', inline: false},
             {title: 'Primary', primary: true, inline: false},
@@ -79,7 +79,7 @@ export const basic = () => (
             </div>
           ))}
         </ControlsHeightContext>
-      </>
+      </Fragment>
     ))}
   </div>
 );
