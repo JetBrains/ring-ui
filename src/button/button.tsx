@@ -121,6 +121,12 @@ function ButtonLoaderSnake() {
 
       previousAnimations.left?.release();
       previousAnimations.right?.release();
+
+      // A resize can replace the corner keyframes. Reset every runner in one
+      // reflow so all eight segments restart from the same animation phase.
+      snake.classList.add(styles.loaderAnimationReset);
+      snake.getBoundingClientRect();
+      snake.classList.remove(styles.loaderAnimationReset);
     };
 
     updateGeometry();

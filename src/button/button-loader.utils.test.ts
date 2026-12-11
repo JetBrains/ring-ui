@@ -84,6 +84,15 @@ describe('Button loader geometry', () => {
     expect(mask).to.include("stroke-width='2'");
   });
 
+  it('should support corner radii smaller than the round cap', () => {
+    const geometry = calculateButtonLoaderGeometry(60, 24, 1.5, 1.5);
+    const timing = geometry.rightCornerTiming;
+
+    expect(Number.isFinite(timing.headAdvanceRatio)).to.be.true;
+    expect(Number.isFinite(timing.headEntryRotation)).to.be.true;
+    expect(Number.isFinite(timing.idleRatio)).to.be.true;
+  });
+
   it('should cap the lap time for large buttons', () => {
     const geometry = calculateButtonLoaderGeometry(360, 28, 4, 4);
 
