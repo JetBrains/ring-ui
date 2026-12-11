@@ -25,6 +25,9 @@ export interface ButtonLoaderGeometry {
   rightCornerMask: string;
   leftCornerTiming: ButtonLoaderCornerTiming;
   rightCornerTiming: ButtonLoaderCornerTiming;
+  horizontalSide: number;
+  leftVerticalSide: number;
+  rightVerticalSide: number;
   perimeter: number;
   snakeLength: number;
   lapSeconds: number;
@@ -177,6 +180,9 @@ export function calculateButtonLoaderGeometry(
       rightCornerMask: getCornerMask(rightRadius),
       leftCornerTiming: getCornerTiming(leftRadius, perimeter),
       rightCornerTiming: getCornerTiming(rightRadius, perimeter),
+      horizontalSide,
+      leftVerticalSide,
+      rightVerticalSide,
       perimeter,
       snakeLength: 0,
       lapSeconds: 0,
@@ -205,6 +211,9 @@ export function calculateButtonLoaderGeometry(
     rightCornerMask: getCornerMask(rightRadius),
     leftCornerTiming: getCornerTiming(leftRadius, perimeter),
     rightCornerTiming: getCornerTiming(rightRadius, perimeter),
+    horizontalSide,
+    leftVerticalSide,
+    rightVerticalSide,
     perimeter,
     snakeLength,
     lapSeconds,

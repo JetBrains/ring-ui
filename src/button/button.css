@@ -524,7 +524,7 @@
   top: 0;
   left: calc(0.5px + var(--ring-button-loader-left-radius));
 
-  width: calc(100% - 1px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
+  width: var(--ring-button-loader-horizontal-side-size, 0px);
 
   &::before {
     top: 0;
@@ -543,7 +543,7 @@
   top: calc(0.5px + var(--ring-button-loader-right-radius));
   right: 0;
 
-  height: calc(100% - 1px - 2 * var(--ring-button-loader-right-radius));
+  height: var(--ring-button-loader-right-vertical-side-size, 0px);
 
   &::before {
     top: calc(1px - var(--ring-button-loader-snake-length));
@@ -562,7 +562,7 @@
   right: calc(0.5px + var(--ring-button-loader-right-radius));
   bottom: 0;
 
-  width: calc(100% - 1px - var(--ring-button-loader-left-radius) - var(--ring-button-loader-right-radius));
+  width: var(--ring-button-loader-horizontal-side-size, 0px);
 
   &::before {
     top: 0;
@@ -581,7 +581,7 @@
   top: calc(0.5px + var(--ring-button-loader-left-radius));
   left: 0;
 
-  height: calc(100% - 1px - 2 * var(--ring-button-loader-left-radius));
+  height: var(--ring-button-loader-left-vertical-side-size, 0px);
 
   &::before {
     bottom: calc(-1px - var(--ring-button-loader-snake-length));
