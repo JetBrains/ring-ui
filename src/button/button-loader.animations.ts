@@ -1,15 +1,18 @@
 import type {ButtonLoaderCornerTiming} from './button-loader.utils';
 
+interface KeyframesContainer {
+  remove: () => void;
+}
+
 interface AnimationCacheEntry {
   name: string;
   referenceCount: number;
-  css: string;
+  container: KeyframesContainer;
 }
 
 type StyleRoot = Document | ShadowRoot;
 
 const animationCaches = new WeakMap<StyleRoot, Map<string, AnimationCacheEntry>>();
-const keyframesContainers = new WeakMap<StyleRoot, {replaceSync: (css: string) => void}>();
 let animationCounter = 0;
 const PERCENT = 100;
 const CSS_NUMBER_PRECISION = 4;
@@ -26,7 +29,7 @@ function getOwningDocument(root: StyleRoot) {
   return isShadowRoot(root) ? root.ownerDocument : root;
 }
 
-function createKeyframesContainer(root: StyleRoot) {
+function createKeyframesContainer(root: StyleRoot, css: string) {
   const owningDocument = getOwningDocument(root);
   const SheetConstructor = owningDocument.defaultView?.CSSStyleSheet;
 
@@ -36,33 +39,32 @@ function createKeyframesContainer(root: StyleRoot) {
     Array.isArray(root.adoptedStyleSheets)
   ) {
     const sheet = new SheetConstructor();
+    sheet.replaceSync(css);
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-    return sheet;
+
+    return {
+      remove: () => {
+        root.adoptedStyleSheets = root.adoptedStyleSheets.filter(currentSheet => currentSheet !== sheet);
+      },
+    };
   }
 
   // The adopted-sheet path is used by modern browsers with strict CSP. The
   // legacy fallback preserves a nonce when the host application provides one.
   const style = owningDocument.createElement('style');
+  style.textContent = css;
   style.nonce = root.querySelector<HTMLStyleElement | HTMLLinkElement>('style[nonce], link[nonce]')?.nonce ?? '';
   if (isShadowRoot(root)) {
     root.appendChild(style);
   } else {
     root.head.appendChild(style);
   }
+
   return {
-    replaceSync: (css: string) => {
-      style.textContent = css;
+    remove: () => {
+      style.remove();
     },
   };
-}
-
-function getKeyframesContainer(root: StyleRoot) {
-  let container = keyframesContainers.get(root);
-  if (!container) {
-    container = createKeyframesContainer(root);
-    keyframesContainers.set(root, container);
-  }
-  return container;
 }
 
 function getAnimationCache(root: StyleRoot) {
@@ -71,12 +73,8 @@ function getAnimationCache(root: StyleRoot) {
     cache = new Map<string, AnimationCacheEntry>();
     animationCaches.set(root, cache);
   }
-  return cache;
-}
 
-function syncKeyframesSheet(root: StyleRoot, cache: Map<string, AnimationCacheEntry>) {
-  const css = [...cache.values()].map(entry => entry.css).join('\n');
-  getKeyframesContainer(root).replaceSync(css);
+  return cache;
 }
 
 function createKeyframes(name: string, timing: ButtonLoaderCornerTiming) {
@@ -109,9 +107,9 @@ export function acquireButtonLoaderCornerAnimation(timing: ButtonLoaderCornerTim
 
   if (!entry) {
     const name = `ringButtonLoaderCorner${++animationCounter}`;
-    entry = {name, referenceCount: 0, css: createKeyframes(name, timing)};
+    const css = createKeyframes(name, timing);
+    entry = {name, referenceCount: 0, container: createKeyframesContainer(root, css)};
     cache.set(cacheKey, entry);
-    syncKeyframesSheet(root, cache);
   }
 
   entry.referenceCount += 1;
@@ -130,8 +128,8 @@ export function acquireButtonLoaderCornerAnimation(timing: ButtonLoaderCornerTim
       }
       currentEntry.referenceCount -= 1;
       if (currentEntry.referenceCount === 0) {
+        currentEntry.container.remove();
         cache.delete(cacheKey);
-        syncKeyframesSheet(root, cache);
       }
     },
   };
