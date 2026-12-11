@@ -18,8 +18,12 @@ const IDLE_ROTATION = 180;
 const formatNumber = (value: number) => Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
 const formatPercent = (value: number) => `${formatNumber(value * PERCENT)}%`;
 
+function isShadowRoot(root: StyleRoot): root is ShadowRoot {
+  return 'host' in root;
+}
+
 function getOwningDocument(root: StyleRoot) {
-  return root instanceof ShadowRoot ? root.ownerDocument : root;
+  return isShadowRoot(root) ? root.ownerDocument : root;
 }
 
 function createKeyframesContainer(root: StyleRoot) {
@@ -40,7 +44,7 @@ function createKeyframesContainer(root: StyleRoot) {
   // legacy fallback preserves a nonce when the host application provides one.
   const style = owningDocument.createElement('style');
   style.nonce = root.querySelector<HTMLStyleElement | HTMLLinkElement>('style[nonce], link[nonce]')?.nonce ?? '';
-  if (root instanceof ShadowRoot) {
+  if (isShadowRoot(root)) {
     root.appendChild(style);
   } else {
     root.head.appendChild(style);

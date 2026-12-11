@@ -70,7 +70,8 @@ function ButtonLoaderSnake() {
       return undefined;
     }
 
-    const styleRoot = snake.getRootNode() as Document | ShadowRoot;
+    const rootNode = snake.getRootNode();
+    const styleRoot: Document | ShadowRoot = 'host' in rootNode ? (rootNode as ShadowRoot) : snake.ownerDocument;
 
     const updateGeometry = () => {
       const geometry = getButtonLoaderGeometry(host);
