@@ -67,6 +67,10 @@ function ButtonLoaderSnake() {
 
       style.setProperty('--ring-button-loader-left-radius', `${geometry.leftRadius}px`);
       style.setProperty('--ring-button-loader-right-radius', `${geometry.rightRadius}px`);
+      style.setProperty('--ring-button-loader-left-corner-size', `${geometry.leftCornerSize}px`);
+      style.setProperty('--ring-button-loader-right-corner-size', `${geometry.rightCornerSize}px`);
+      style.setProperty('--ring-button-loader-left-corner-diameter', `${geometry.leftCornerDiameter}px`);
+      style.setProperty('--ring-button-loader-right-corner-diameter', `${geometry.rightCornerDiameter}px`);
       style.setProperty('--ring-button-loader-perimeter', `${geometry.perimeter}px`);
       style.setProperty('--ring-button-loader-snake-length', `${geometry.snakeLength}px`);
       style.setProperty('--ring-button-loader-lap-duration', `${geometry.lapSeconds}s`);

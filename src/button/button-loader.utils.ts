@@ -1,6 +1,10 @@
 export interface ButtonLoaderGeometry {
   leftRadius: number;
   rightRadius: number;
+  leftCornerSize: number;
+  rightCornerSize: number;
+  leftCornerDiameter: number;
+  rightCornerDiameter: number;
   perimeter: number;
   snakeLength: number;
   lapSeconds: number;
@@ -16,6 +20,8 @@ const SEGMENT_COUNT = 8;
 const BORDER_INSET = 1;
 
 const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
+const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + 2 * BORDER_INSET);
+const getCornerDiameter = (radius: number) => (radius === 0 ? 0 : 2 * (radius + BORDER_INSET));
 
 function parseOuterRadius(value: string) {
   const radius = parseFloat(value);
@@ -50,6 +56,10 @@ export function calculateButtonLoaderGeometry(
     return {
       leftRadius,
       rightRadius,
+      leftCornerSize: getCornerSize(leftRadius),
+      rightCornerSize: getCornerSize(rightRadius),
+      leftCornerDiameter: getCornerDiameter(leftRadius),
+      rightCornerDiameter: getCornerDiameter(rightRadius),
       perimeter,
       snakeLength: 0,
       lapSeconds: 0,
@@ -70,6 +80,10 @@ export function calculateButtonLoaderGeometry(
   return {
     leftRadius,
     rightRadius,
+    leftCornerSize: getCornerSize(leftRadius),
+    rightCornerSize: getCornerSize(rightRadius),
+    leftCornerDiameter: getCornerDiameter(leftRadius),
+    rightCornerDiameter: getCornerDiameter(rightRadius),
     perimeter,
     snakeLength,
     lapSeconds,
