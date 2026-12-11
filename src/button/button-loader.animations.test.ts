@@ -1,33 +1,22 @@
 import {acquireButtonLoaderCornerAnimation} from './button-loader.animations';
 import {calculateButtonLoaderGeometry} from './button-loader.utils';
 
-class MockCSSStyleSheet {
-  cssText = '';
-
-  replaceSync(css: string) {
-    this.cssText = css;
-  }
-}
-
 const getKeyframesText = (name: string) => {
-  const sheet = document.adoptedStyleSheets[0] as unknown as MockCSSStyleSheet | undefined;
-  return sheet?.cssText.includes(`@keyframes ${name}`) ? sheet.cssText : undefined;
+  const adoptedSheets = Array.isArray(document.adoptedStyleSheets) ? document.adoptedStyleSheets : [];
+  const adoptedText = adoptedSheets
+    .flatMap(sheet => [...sheet.cssRules])
+    .map(rule => rule.cssText)
+    .join('\n');
+  const fallbackText = [...document.head.children]
+    .filter((element): element is HTMLStyleElement => element instanceof HTMLStyleElement)
+    .map(element => element.textContent ?? '')
+    .join('\n');
+  const text = `${adoptedText}\n${fallbackText}`;
+
+  return text.includes(`@keyframes ${name}`) ? text : undefined;
 };
 
 describe('Button loader corner animations', () => {
-  beforeEach(() => {
-    vi.stubGlobal('CSSStyleSheet', MockCSSStyleSheet);
-    Object.defineProperty(document, 'adoptedStyleSheets', {
-      value: [],
-      configurable: true,
-      writable: true,
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('should share and clean up geometry-specific keyframes', () => {
     const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
     const first = acquireButtonLoaderCornerAnimation(geometry.rightCornerTiming);
@@ -59,6 +48,8 @@ describe('Button loader corner animations', () => {
     }));
     const isAscending = (values: number[]) => values.every((value, index) => index === 0 || value >= values[index - 1]);
 
+    expect(frames.length).to.be.greaterThan(0);
+    expect(frames.length).to.be.greaterThan(0);
     expect(isAscending(frames.map(frame => frame.offset))).to.be.true;
     expect(isAscending(frames.map(frame => frame.rotation))).to.be.true;
     animation.release();
