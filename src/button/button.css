@@ -457,7 +457,7 @@
 
 @keyframes sweep-back { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 
-.loaderAnimationReset {
+.loaderSnake.loaderAnimationReset {
   & *::before {
     animation-name: none;
   }

@@ -60,6 +60,7 @@ function ButtonLoaderSnake() {
     left?: ReturnType<typeof acquireButtonLoaderCornerAnimation>;
     right?: ReturnType<typeof acquireButtonLoaderCornerAnimation>;
   }>({});
+  const geometryKeyRef = useRef('');
 
   useLayoutEffect(() => {
     const snake = snakeRef.current;
@@ -71,6 +72,11 @@ function ButtonLoaderSnake() {
 
     const updateGeometry = () => {
       const geometry = getButtonLoaderGeometry(host);
+      const geometryKey = JSON.stringify(geometry);
+      if (geometryKey === geometryKeyRef.current) {
+        return;
+      }
+      geometryKeyRef.current = geometryKey;
       const style = snake.style;
 
       style.setProperty('--ring-button-loader-left-radius', `${geometry.leftRadius}px`);
@@ -134,8 +140,22 @@ function ButtonLoaderSnake() {
     const resizeObserver = new ResizeObserver(updateGeometry);
     resizeObserver.observe(host);
 
+    // ButtonGroup can change border radii through host classes or sibling
+    // changes without changing the button size.
+    const styleObserver = new MutationObserver(updateGeometry);
+    styleObserver.observe(host, {attributes: true, attributeFilter: ['class', 'style']});
+    const parentElement = host.parentElement;
+    if (parentElement) {
+      styleObserver.observe(parentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+        childList: true,
+      });
+    }
+
     return () => {
       resizeObserver.disconnect();
+      styleObserver.disconnect();
       cornerAnimationsRef.current.left?.release();
       cornerAnimationsRef.current.right?.release();
       cornerAnimationsRef.current = {};
