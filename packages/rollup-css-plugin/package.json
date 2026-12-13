@@ -14,8 +14,8 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "devDependencies": {
-    "@rollup/pluginutils": "^5.5.1",
-    "cssnano": "^10.0.0",
+    "@rollup/pluginutils": "^5.6.0",
+    "cssnano": "^10.0.1",
     "postcss": "^8.5.33",
     "postcss-url": "^10.1.4",
     "postcss-import": "^17.0.1",
