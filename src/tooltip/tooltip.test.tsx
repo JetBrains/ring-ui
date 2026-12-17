@@ -138,6 +138,25 @@ describe('Tooltip', () => {
       expect(Popup).toHaveBeenCalledWith(expect.objectContaining({hidden: false}), undefined);
     });
 
+    it('should keep the mounted popup when the title changes', () => {
+      const {container, rerender} = renderTooltip();
+      const anchor = screen.getByRole('tooltip');
+
+      act(() => {
+        fireEvent.mouseEnter(anchor);
+        vi.advanceTimersByTime(SHORT_DELAY);
+      });
+
+      const popup = container.querySelector('[data-testid="mock-popup"]');
+      expect(popup).to.exist;
+
+      rerender(<Tooltip {...defaultProps} title='updated tooltip' />);
+
+      const updatedPopup = container.querySelector('[data-testid="mock-popup"]');
+      expect(updatedPopup).to.equal(popup);
+      expect(updatedPopup).to.have.text('updated tooltip');
+    });
+
     it('should mount popup immediately when keepMounted is requested', () => {
       renderTooltip({popupProps: {keepMounted: true}});
 
