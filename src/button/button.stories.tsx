@@ -215,4 +215,3 @@ export const loaderFrames = () => (
 );
 
 loaderFrames.storyName = 'loader frames';
-loaderFrames.parameters = {screenshots: {skip: true}};

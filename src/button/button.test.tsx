@@ -37,7 +37,10 @@ describe('Button', () => {
     expect(snake).to.have.attribute('aria-hidden', 'true');
     expect(snake?.getAttribute('style')).to.include('--ring-button-loader-perimeter');
     expect(snake?.querySelectorAll(`.${styles.loaderSegment}`)).to.have.length(8);
-    expect(snake?.querySelectorAll(`.${styles.loaderSegment} > svg`)).to.have.length(4);
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment} > .${styles.loaderCornerWrapper}`)).to.have.length(4);
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment} > .${styles.loaderCornerWrapper} > svg`)).to.have.length(
+      4,
+    );
 
     expect(button.querySelector('.loaderBackground')).to.not.exist;
   });

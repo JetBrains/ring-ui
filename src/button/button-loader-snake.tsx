@@ -168,63 +168,67 @@ export function ButtonLoaderSnake() {
     <span ref={snakeRef} aria-hidden className={styles.loaderSnake}>
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentTop)} />
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentTopRight)}>
-        <svg
-          className={styles.loaderCornerSvg}
-          ref={element => {
-            cornerSvgRefs.current.topRight = element;
-          }}
-        >
-          <path
+        <span className={styles.loaderCornerWrapper}>
+          <svg
             ref={element => {
-              cornerPathRefs.current.topRight = element;
+              cornerSvgRefs.current.topRight = element;
             }}
-          />
-        </svg>
+          >
+            <path
+              ref={element => {
+                cornerPathRefs.current.topRight = element;
+              }}
+            />
+          </svg>
+        </span>
       </span>
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentRight)} />
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottomRight)}>
-        <svg
-          className={styles.loaderCornerSvg}
-          ref={element => {
-            cornerSvgRefs.current.bottomRight = element;
-          }}
-        >
-          <path
+        <span className={styles.loaderCornerWrapper}>
+          <svg
             ref={element => {
-              cornerPathRefs.current.bottomRight = element;
+              cornerSvgRefs.current.bottomRight = element;
             }}
-          />
-        </svg>
+          >
+            <path
+              ref={element => {
+                cornerPathRefs.current.bottomRight = element;
+              }}
+            />
+          </svg>
+        </span>
       </span>
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottom)} />
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentBottomLeft)}>
-        <svg
-          className={styles.loaderCornerSvg}
-          ref={element => {
-            cornerSvgRefs.current.bottomLeft = element;
-          }}
-        >
-          <path
+        <span className={styles.loaderCornerWrapper}>
+          <svg
             ref={element => {
-              cornerPathRefs.current.bottomLeft = element;
+              cornerSvgRefs.current.bottomLeft = element;
             }}
-          />
-        </svg>
+          >
+            <path
+              ref={element => {
+                cornerPathRefs.current.bottomLeft = element;
+              }}
+            />
+          </svg>
+        </span>
       </span>
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentLeft)} />
       <span className={classNames(styles.loaderSegment, styles.loaderSegmentTopLeft)}>
-        <svg
-          className={styles.loaderCornerSvg}
-          ref={element => {
-            cornerSvgRefs.current.topLeft = element;
-          }}
-        >
-          <path
+        <span className={styles.loaderCornerWrapper}>
+          <svg
             ref={element => {
-              cornerPathRefs.current.topLeft = element;
+              cornerSvgRefs.current.topLeft = element;
             }}
-          />
-        </svg>
+          >
+            <path
+              ref={element => {
+                cornerPathRefs.current.topLeft = element;
+              }}
+            />
+          </svg>
+        </span>
       </span>
     </span>
   );

@@ -459,7 +459,7 @@
 
 .loaderSnake.loaderAnimationReset {
   & *::before,
-  & .loaderCornerSvg {
+  & .loaderCornerWrapper {
     animation-name: none;
   }
 }
@@ -490,8 +490,12 @@
   pointer-events: none;
 }
 
-.loaderCornerSvg {
+/* Keep the animated transform on an HTML element so the corner stays compositor-driven. */
+.loaderCornerWrapper {
   display: block;
+
+  transform-origin: center;
+  will-change: transform;
 }
 
 .loaderSegment {
@@ -500,7 +504,7 @@
   overflow: hidden;
 
   &::before,
-  & > svg {
+  & > .loaderCornerWrapper {
     position: absolute;
 
     box-sizing: border-box;
@@ -517,14 +521,16 @@
     background-color: rgb(var(--ring-button-loader-components));
   }
 
-  & > svg {
+  & > .loaderCornerWrapper > svg {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
     fill: none;
     stroke: rgb(var(--ring-button-loader-components));
     stroke-width: 2;
     stroke-linecap: round;
-    transform-box: view-box;
-
-    transform-origin: center;
   }
 }
 
@@ -618,7 +624,7 @@
 .loaderSegmentBottomRight,
 .loaderSegmentBottomLeft,
 .loaderSegmentTopLeft {
-  & > svg {
+  & > .loaderCornerWrapper {
     width: var(--ring-button-loader-corner-diameter);
     height: var(--ring-button-loader-corner-diameter);
 
@@ -639,7 +645,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  & > svg {
+  & > .loaderCornerWrapper {
     top: 0;
     left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
@@ -656,7 +662,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  & > svg {
+  & > .loaderCornerWrapper {
     top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
     left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
@@ -673,7 +679,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  & > svg {
+  & > .loaderCornerWrapper {
     top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
     left: 0;
   }
@@ -690,7 +696,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  & > svg {
+  & > .loaderCornerWrapper {
     top: 0;
     left: 0;
   }
@@ -702,13 +708,42 @@
 
 .loaderFrame .loaderSnake,
 .loaderFrame .loaderSegment::before,
-.loaderFrame .loaderSegment > svg {
+.loaderFrame .loaderSegment > .loaderCornerWrapper {
   animation-play-state: paused;
 }
 
 .loaderFrame .loaderSegment::before,
-.loaderFrame .loaderSegment > svg {
+.loaderFrame .loaderSegment > .loaderCornerWrapper {
   animation-delay: calc(var(--ring-button-loader-delay) + var(--ring-button-loader-frame-delay));
+}
+
+:global([data-block-animations]) .loaderSegment::before,
+:global([data-block-animations]) .loaderSegment > .loaderCornerWrapper {
+  animation-duration: var(--ring-button-loader-lap-duration) !important;
+  animation-play-state: paused !important;
+  animation-timing-function: linear !important;
+  animation-delay: calc(var(--ring-button-loader-delay) + var(--ring-button-loader-frame-delay, 0s)) !important;
+  animation-iteration-count: infinite !important;
+}
+
+:global([data-block-animations]) .loaderSegmentTop::before {
+  animation-name: button-loader-right !important;
+}
+
+:global([data-block-animations]) .loaderSegmentRight::before {
+  animation-name: button-loader-down !important;
+}
+
+:global([data-block-animations]) .loaderSegmentBottom::before {
+  animation-name: button-loader-left !important;
+}
+
+:global([data-block-animations]) .loaderSegmentLeft::before {
+  animation-name: button-loader-up !important;
+}
+
+:global([data-block-animations]) .loaderSegment > .loaderCornerWrapper {
+  animation-name: var(--ring-button-loader-corner-animation-name, none) !important;
 }
 
 .delayed::after {

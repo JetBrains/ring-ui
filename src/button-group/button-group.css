@@ -1,6 +1,6 @@
 @import '../global/variables.css';
 
-@value button as buttonClass, active as buttonActive, flat from '../button/button.css';
+@value button as buttonClass, active as buttonActive, flat, loader as loaderClass from '../button/button.css';
 
 :root,
 :host {
@@ -153,6 +153,16 @@
   box-shadow: var(--ring-button-shadow) var(--ring-border-hover-color);
 }
 /* stylelint-enable */
+
+.buttonGroup .buttonClass:not(.loaderClass) {
+  --ring-button-border-radius-left: 0;
+  --ring-button-border-radius-right: 0;
+}
+
+.buttonGroup .buttonClass.loaderClass {
+  --ring-button-border-radius-left: var(--ring-border-radius);
+  --ring-button-border-radius-right: var(--ring-border-radius);
+}
 
 .split {
   composes: common;
