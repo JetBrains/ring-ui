@@ -101,7 +101,7 @@ export default function getEventKey(nativeEvent: KeyboardEvent | React.KeyboardE
 
     // The enter-key is technically both printable and non-printable and can
     // thus be captured by `keypress`, no other non-printable key should.
-    return charCode === SPACE ? 'Enter' : String.fromCharCode(charCode);
+    return charCode === ENTER ? 'Enter' : String.fromCharCode(charCode);
   }
   if (nativeEvent.type === 'keydown' || nativeEvent.type === 'keyup') {
     // While user keyboard layout determines the actual meaning of each
