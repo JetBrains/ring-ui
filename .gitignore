@@ -21,6 +21,7 @@ coverage
 dist
 .storybook/custom-header/dist
 storybook-dist
+test-results
 html-report
 npmlogs
 node_modules
