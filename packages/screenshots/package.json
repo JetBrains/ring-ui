@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@jetbrains/testplane-teamcity-reporter": "^1.2.2",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "browserstack-local": "^1.5.17",
     "dotenv": "^18.0.10",
     "filenamify": "^7.0.3",
