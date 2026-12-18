@@ -261,7 +261,8 @@
   }
 }
 
-.buttonGroup .buttonClass.loaderClass {
+.buttonGroup .buttonClass.loaderClass,
+.split .buttonClass.loaderClass {
   z-index: auto;
 }
 
