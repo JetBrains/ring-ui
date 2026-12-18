@@ -18,6 +18,7 @@ export function getButtonClasses({
   purpleOutline,
   purpleGreyOutline,
   greyLink,
+  regular,
   transparent,
   short,
   inline,
@@ -31,6 +32,18 @@ export function getButtonClasses({
   const iconOnly = (icon || iconRight) && !children;
   const primaryBlock = primary && !inline;
   const withNormalIcon = iconOnly && inline && !active && !danger && !primary && !disabled;
+  const hasVariant = [
+    primary,
+    success,
+    error,
+    secondary,
+    ghost,
+    purple,
+    purpleOutline,
+    purpleGreyOutline,
+    greyLink,
+  ].some(Boolean);
+  const isTransparent = transparent && !inline && !hasVariant;
 
   return classNames(
     styles.button,
@@ -52,7 +65,8 @@ export function getButtonClasses({
       [styles.purpleOutline]: purpleOutline,
       [styles.purpleGreyOutline]: purpleGreyOutline,
       [styles.greyLink]: greyLink,
-      [styles.transparent]: transparent && !inline && !primary && !success && !error && !secondary && !ghost,
+      [styles.regular]: regular,
+      [styles.transparent]: isTransparent,
       [styles.short]: short,
       [styles.disabled]: disabled,
       [styles.iconOnly]: iconOnly,

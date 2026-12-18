@@ -108,6 +108,8 @@
   --ring-link-hover-color: rgb(var(--ring-link-hover-components)); /* #2E55A3 */
   --ring-error-components: 204, 54, 69;
   --ring-error-color: rgb(var(--ring-error-components)); /* #CC3645 */
+  --ring-error-link-hover-components: 188, 48, 62;
+  --ring-error-link-hover-color: rgb(var(--ring-error-link-hover-components)); /* #BC303E */
   --ring-warning-components: 156, 97, 0;
   --ring-warning-color: rgb(var(--ring-warning-components)); /* #9C6100 */ /* Prefer using warning icon + regular text color */
   --ring-success-components: 31, 117, 54;

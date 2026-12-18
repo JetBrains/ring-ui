@@ -52,6 +52,7 @@ switch (variant) {
     break;
   case 'Grey Link':
     props.push('greyLink');
+    props.push('inline');
     break;
   default:
 }

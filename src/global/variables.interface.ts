@@ -30,6 +30,7 @@ export interface RingCSSProperties {
   '--ring-link-color'?: Property.Color;
   '--ring-link-hover-color'?: Property.Color;
   '--ring-error-color'?: Property.Color;
+  '--ring-error-link-hover-color'?: Property.Color;
   '--ring-warning-color'?: Property.Color;
   '--ring-success-color'?: Property.Color;
   '--ring-text-color'?: Property.Color;

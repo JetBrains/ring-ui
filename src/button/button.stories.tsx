@@ -141,15 +141,22 @@ basic.parameters = {
 
   .button-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: calc(var(--ring-unit) * 2);
   }
 
-  .button-row > div {
-    line-height: 0;
-  }
 </style>`,
 };
+
+export const fontWeights = () => (
+  <div style={{display: 'flex', gap: 8, alignItems: 'baseline'}}>
+    <Button>Medium button</Button>
+    <Button regular>Regular button</Button>
+  </div>
+);
+
+fontWeights.storyName = 'font weights';
+fontWeights.parameters = {screenshots: {skip: true}};
 
 export const longLabel = () => <Button>{'Install the plugin and start using it in your workspace immediately'}</Button>;
 
