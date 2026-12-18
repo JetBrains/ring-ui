@@ -30,7 +30,7 @@ async function visitStory(page, entry) {
   await page.goto(`/iframe.html?id=${entry.id}&viewMode=story${themeGlobals}`);
 
   if (process.env.DARK) {
-    await page.waitForFunction(() => document.documentElement.classList.contains('ring-ui-theme-dark'));
+    await page.waitForFunction(() => globalThis.document.documentElement.classList.contains('ring-ui-theme-dark'));
   }
 
   const handle = await page.waitForFunction(() => globalThis.ringUIStoryResult);
@@ -48,60 +48,105 @@ async function visitStory(page, entry) {
   }
 
   const violations = await page.evaluate(async () => {
-    await document.fonts.ready;
+    const getActiveA11y = async () => {
+      // eslint-disable-next-line no-underscore-dangle
+      const preview = globalThis.__STORYBOOK_PREVIEW__;
+      const storyContext = await preview.storyStoreValue.getStoryContext(preview.currentRender.story);
+      const parameters = storyContext.parameters?.a11y ?? {};
+      const globals = storyContext.globals ?? {};
 
-    const finiteAnimations = document.getAnimations().filter(animation => {
-      const timing = animation.effect?.getComputedTiming();
-      return Number.isFinite(Number(timing?.duration)) && Number.isFinite(Number(timing?.iterations));
-    });
-    await Promise.all(finiteAnimations.map(animation => animation.finished.catch(() => {})));
+      return {parameters, globals};
+    };
 
-    const placeholderRules = [];
-    for (const sheet of document.styleSheets) {
-      const roots = [];
-      try {
-        roots.push(...Array.from(sheet.cssRules));
-      } catch {
-        // Cross-origin stylesheets are not used by the Ring UI stories.
+    const isAuditDisabled = ({parameters, globals}) =>
+      parameters.disable === true || parameters.test === 'off' || globals.a11y?.manual === true;
+
+    const buildAxeContext = parameters => {
+      const axeContext = {
+        include: globalThis.document.body,
+        exclude: ['.sb-wrapper', '#storybook-docs', '#storybook-highlights-root'],
+      };
+      const parameterContext = parameters.context;
+
+      if (!parameterContext) {
+        return axeContext;
       }
 
-      const visit = rule => {
-        if (rule.cssRules) {
-          Array.from(rule.cssRules).forEach(visit);
-        }
+      const hasInclude =
+        typeof parameterContext === 'object' && 'include' in parameterContext && parameterContext.include !== undefined;
+      const hasExclude =
+        typeof parameterContext === 'object' && 'exclude' in parameterContext && parameterContext.exclude !== undefined;
 
-        const match = rule.selectorText?.match(/\.placeholder_[A-Za-z0-9_-]+/);
-        if (match) {
-          placeholderRules.push(match[0].slice(1));
+      if (hasInclude) {
+        axeContext.include = parameterContext.include;
+      } else if (!hasInclude && !hasExclude) {
+        axeContext.include = parameterContext;
+      }
+
+      if (hasExclude) {
+        axeContext.exclude = axeContext.exclude.concat(parameterContext.exclude);
+      }
+
+      return axeContext;
+    };
+
+    const mergeDisabledRules = (runOptions, configRules) => {
+      if (!runOptions.runOnly) {
+        return runOptions;
+      }
+
+      const disabledRules = {};
+      for (const {id, enabled} of configRules) {
+        if (id && typeof enabled === 'boolean') {
+          if (enabled) {
+            delete disabledRules[id];
+          } else {
+            disabledRules[id] = {enabled: false};
+          }
         }
-      };
-      roots.forEach(visit);
+      }
+
+      if (Object.keys(disabledRules).length === 0) {
+        return runOptions;
+      }
+
+      return {...runOptions, rules: {...disabledRules, ...runOptions.rules}};
+    };
+
+    const runA11yAudit = async parameters => {
+      await globalThis.document.fonts.ready;
+      // eslint-disable-next-line no-underscore-dangle
+      const previewApi = globalThis.__STORYBOOK_MODULE_PREVIEW_API__;
+      await previewApi.waitForAnimations();
+
+      const configRules = [{id: 'region', enabled: false}, ...(parameters.config?.rules ?? [])];
+      const axe = globalThis.window.axe;
+
+      axe.reset();
+      axe.configure({
+        ...parameters.config,
+        rules: configRules,
+      });
+
+      const results = await axe.run(
+        buildAxeContext(parameters),
+        mergeDisabledRules(parameters.options ?? {}, configRules),
+      );
+
+      return results.violations.map(violation => ({
+        id: violation.id,
+        help: violation.help,
+        failures: violation.nodes.map(node => node.failureSummary),
+      }));
+    };
+
+    const activeA11y = await getActiveA11y();
+
+    if (isAuditDisabled(activeA11y)) {
+      return [];
     }
-    const placeholderClass = placeholderRules[0];
 
-    window.axe.reset();
-    window.axe.configure({
-      rules: [
-        {id: 'region', enabled: false},
-        {
-          id: 'color-contrast',
-          enabled: true,
-          selector: placeholderClass ? `*:not(.${placeholderClass})` : undefined,
-        },
-        {id: 'link-in-text-block', enabled: false},
-      ],
-    });
-
-    const results = await window.axe.run({
-      include: document.body,
-      exclude: ['.sb-wrapper', '#storybook-docs', '#storybook-highlights-root'],
-    });
-
-    return results.violations.map(violation => ({
-      id: violation.id,
-      help: violation.help,
-      failures: violation.nodes.map(node => node.failureSummary),
-    }));
+    return runA11yAudit(activeA11y.parameters);
   });
 
   if (violations.length > 0) {

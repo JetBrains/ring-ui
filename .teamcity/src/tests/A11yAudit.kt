@@ -3,6 +3,8 @@ package tests
 import builds.UnitTestsAndBuild
 import jetbrains.buildServer.configs.kotlin.BuildType
 import jetbrains.buildServer.configs.kotlin.DslContext
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
 import jetbrains.buildServer.configs.kotlin.buildSteps.script
 import jetbrains.buildServer.configs.kotlin.triggers.vcs
 
@@ -10,7 +12,10 @@ object A11yAudit : BuildType({
   name = "Accessibility Audit"
 
   allowExternalStatus = true
-  artifactRules = "storybook-dist => storybook-dist.zip"
+  artifactRules = """
+    storybook-dist => storybook-dist.zip
+    test-results/a11y-audit.xml
+  """.trimIndent()
   buildNumberPattern = "${UnitTestsAndBuild.depParamRefs.buildNumber}"
 
   params {
@@ -24,6 +29,13 @@ object A11yAudit : BuildType({
 
   vcs {
     root(DslContext.settingsRoot)
+  }
+
+  features {
+    xmlReport {
+      reportType = XmlReport.XmlReportType.JUNIT
+      rules = "+:test-results/a11y-audit.xml"
+    }
   }
 
   steps {
