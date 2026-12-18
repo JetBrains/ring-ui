@@ -44,12 +44,12 @@ export const basic = () => (
             {title: 'Danger Inline', danger: true, inline: true},
             {
               title: 'Transparent',
-              background: 'var(--ring-secondary-background-color)',
+              transparentGroup: true,
               transparent: true,
               inline: false,
             },
-          ].map(({title, background, ...typeProps}) => (
-            <div key={title} className='button-group' style={{background}}>
+          ].map(({title, transparentGroup, ...typeProps}) => (
+            <div key={title} className={transparentGroup ? 'button-group button-group-transparent' : 'button-group'}>
               <H3>{title}</H3>
               {[{}, {active: true}, {disabled: true}, {loader: true}].map(stateProps => {
                 const icon = height === ControlsHeight.S && !typeProps.inline ? pencil12pxIcon : pencilIcon;
@@ -113,21 +113,25 @@ basic.parameters = {
 
     background: var(--ring-content-background-color);
     gap: 36px;
-    padding: 8px 16px;
+    padding: var(--ring-unit) calc(var(--ring-unit) * 2);
   }
 
   .button-group {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    margin: -16px;
-    padding: 16px;
+    gap: calc(var(--ring-unit) * 2);
+    margin: calc(var(--ring-unit) * -2);
+    padding: calc(var(--ring-unit) * 2);
+  }
+
+  .button-group-transparent {
+    background: var(--ring-secondary-background-color);
   }
 
   .button-row {
     display: flex;
     align-items: baseline;
-    gap: 16px;
+    gap: calc(var(--ring-unit) * 2);
   }
 </style>`,
 };
