@@ -28,6 +28,24 @@ describe('Button', () => {
     expect(className).to.include(styles.short);
   });
 
+  it('should set purple and grey variant modifiers', () => {
+    render(
+      <>
+        <Button purple />
+        <Button purpleOutline />
+        <Button purpleGreyOutline />
+        <Button greyLink />
+      </>,
+    );
+
+    const [purple, purpleOutline, purpleGreyOutline, greyLink] = screen.getAllByRole('button');
+
+    expect(purple).to.have.class(styles.purple);
+    expect(purpleOutline).to.have.class(styles.purpleOutline);
+    expect(purpleGreyOutline).to.have.class(styles.purpleGreyOutline);
+    expect(greyLink).to.have.class(styles.greyLink);
+  });
+
   describe('transparent modifier', () => {
     it('should apply transparent modifier', () => {
       render(<Button transparent />);
