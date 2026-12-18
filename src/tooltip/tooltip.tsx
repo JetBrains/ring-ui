@@ -6,7 +6,7 @@ import Popup, {type PopupAttrs} from '../popup/popup';
 import {Listeners} from '../global/dom';
 import dataTests from '../global/data-tests';
 import scheduleRAF from '../global/schedule-raf';
-import Theme, {ThemeProvider} from '../global/theme';
+import Theme, {ThemeProvider, type ThemeProviderProps} from '../global/theme';
 
 import styles from './tooltip.css';
 
@@ -18,6 +18,10 @@ interface Context {
 }
 
 const TooltipContext = createContext<Context | undefined>(undefined);
+
+// Keep the component identity stable: recreating this function on every render would remount
+// the popup and restart its initial invisible frame whenever the tooltip title changes.
+const TooltipThemeWrapper: NonNullable<ThemeProviderProps['WrapperComponent']> = props => <span {...props} />;
 
 export interface TooltipProps extends Omit<AllHTMLAttributes<HTMLElement>, 'title'> {
   TagName?: 'span' | 'div' | null | undefined;
@@ -233,7 +237,7 @@ export default class Tooltip extends Component<TooltipProps> {
             (theme === 'inherit' ? (
               popup
             ) : (
-              <ThemeProvider theme={theme} passToPopups WrapperComponent={props => <span {...props} />}>
+              <ThemeProvider theme={theme} passToPopups WrapperComponent={TooltipThemeWrapper}>
                 {popup}
               </ThemeProvider>
             ))}
