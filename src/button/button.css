@@ -99,15 +99,15 @@
   --ring-button-text-color: var(--ring-text-color);
   --ring-button-padding-inline: calc(var(--ring-unit) * 1.25);
 
-  display: inline-flex;
-  overflow: hidden;
-  align-items: baseline;
+  display: inline-block;
+  overflow: clip;
 
   max-width: 300px;
 
   height: var(--ring-button-height);
   padding: var(--ring-button-padding-block) var(--ring-button-padding-inline);
 
+  text-align: center;
   text-overflow: ellipsis;
 
   box-shadow: var(--ring-button-shadow) var(--ring-button-border-color);
@@ -329,7 +329,6 @@
   --ring-button-active-hover-background-color: var(--ring-main-purple-hover-color);
   --ring-button-active-pressed-background-color: var(--ring-main-purple-color);
   --ring-button-disabled-background-color: var(--ring-purple-border-color);
-  --ring-button-loader-components: var(--ring-main-purple-components);
   --ring-button-focus-border-color: var(--ring-purple-border-color);
   --ring-button-pressed-border-color: var(--ring-purple-border-hover-color);
   --ring-button-active-border-color: var(--ring-purple-border-hover-color);
@@ -463,14 +462,13 @@
     margin-left: 0;
   }
 
-  &.block .glyph {
+  &.block {
     vertical-align: -2px;
-  }
 
-  & .glyph[width='12'] {
-    vertical-align: -1px;
+    & .icon {
+      vertical-align: 2px;
+    }
   }
-
 }
 
 .loader {
@@ -588,8 +586,6 @@
 }
 
 .delayed::after {
-  flex: none;
-
   content: '…';
 }
 

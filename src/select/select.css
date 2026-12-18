@@ -169,6 +169,7 @@
   display: block;
 
   width: 100%;
+  max-width: none;
   padding-left: var(--ring-unit);
 
   text-align: left;
