@@ -1,10 +1,12 @@
 import {defineConfig} from '@playwright/test';
 
 const storybookURL = process.env.STORYBOOK_URL ?? 'http://localhost:9999';
+const isDarkTheme = process.env.DARK === 'true';
+const junitReportFile = `test-results/a11y-audit-${isDarkTheme ? 'dark' : 'light'}.xml`;
 const reporters = [['line']];
 
 if (process.env.TEAMCITY_VERSION) {
-  reporters.push(['junit', {outputFile: 'test-results/a11y-audit.xml'}]);
+  reporters.push(['junit', {outputFile: junitReportFile}]);
 }
 
 export default defineConfig({
@@ -15,6 +17,6 @@ export default defineConfig({
   workers: 2,
   use: {
     baseURL: storybookURL,
-    colorScheme: process.env.DARK ? 'dark' : 'light',
+    colorScheme: isDarkTheme ? 'dark' : 'light',
   },
 });
