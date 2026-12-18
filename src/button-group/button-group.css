@@ -2,6 +2,18 @@
 
 @value button as buttonClass, active as buttonActive, flat, loader as loaderClass from '../button/button.css';
 
+@property --ring-button-loader-left-outer-radius {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ring-button-loader-right-outer-radius {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root,
 :host {
   --ring-button-group-default-z-index: 1;
@@ -154,7 +166,11 @@
 }
 /* stylelint-enable */
 
-.buttonGroup .buttonClass:not(.loaderClass) {
+.common button:not(:where(.buttonClass)) {
+  border-radius: 0;
+}
+
+.common .buttonClass {
   --ring-button-border-radius-left: 0;
   --ring-button-border-radius-right: 0;
 }
@@ -162,22 +178,11 @@
 .buttonGroup .buttonClass.loaderClass {
   --ring-button-loader-left-outer-radius: var(--ring-border-radius);
   --ring-button-loader-right-outer-radius: var(--ring-border-radius);
-  --ring-button-border-radius-left: 0;
-  --ring-button-border-radius-right: 0;
 }
 
 .split {
   composes: common;
   composes: buttonGroup from '../button-toolbar/button-toolbar.css';
-}
-
-.split button:not(:where(.buttonClass)) {
-  border-radius: 0;
-}
-
-.split .buttonClass {
-  --ring-button-border-radius-left: 0;
-  --ring-button-border-radius-right: 0;
 }
 
 .split button,
