@@ -6,7 +6,7 @@ import hourglassIcon from '@jetbrains/icons/hourglass';
 import Loader from '../loader/loader';
 import LoaderInline from '../loader-inline/loader-inline';
 import {ControlsHeight, ControlsHeightContext} from '../global/controls-height';
-import Button, {type ButtonProps} from './button';
+import Button, {type ButtonBaseProps, type ButtonProps} from './button';
 import {H2, H3} from '../heading/heading';
 
 export default {
@@ -24,31 +24,38 @@ export const single = (args: ButtonProps) => <Button {...args} />;
 single.args = {children: 'Label'};
 single.parameters = {screenshots: {skip: true}};
 
+type ButtonVariant = ButtonBaseProps & {
+  title: string;
+  transparentGroup?: boolean;
+};
+
+const buttonVariants: ButtonVariant[] = [
+  {title: 'Regular', inline: false},
+  {title: 'Primary', primary: true, inline: false},
+  {title: 'Success', success: true, inline: false},
+  {title: 'Error', error: true, inline: false},
+  {title: 'Secondary', secondary: true, inline: false},
+  {title: 'Ghost', ghost: true, inline: false},
+  {title: 'Danger', danger: true, inline: false},
+  {title: 'Inline', inline: true},
+  {title: 'Primary Inline', primary: true, inline: true},
+  {title: 'Ghost Inline', ghost: true, inline: true},
+  {title: 'Danger Inline', danger: true, inline: true},
+  {
+    title: 'Transparent',
+    transparentGroup: true,
+    transparent: true,
+    inline: false,
+  },
+];
+
 export const basic = () => (
   <div className='buttons'>
     {[ControlsHeight.S, ControlsHeight.M, ControlsHeight.L].map(height => (
       <Fragment key={height}>
         <H2>{`Height ${height}`}</H2>
         <ControlsHeightContext value={height}>
-          {[
-            {title: 'Regular', inline: false},
-            {title: 'Primary', primary: true, inline: false},
-            {title: 'Success', success: true, inline: false},
-            {title: 'Error', error: true, inline: false},
-            {title: 'Secondary', secondary: true, inline: false},
-            {title: 'Ghost', ghost: true, inline: false},
-            {title: 'Danger', danger: true, inline: false},
-            {title: 'Inline', inline: true},
-            {title: 'Primary Inline', primary: true, inline: true},
-            {title: 'Ghost Inline', ghost: true, inline: true},
-            {title: 'Danger Inline', danger: true, inline: true},
-            {
-              title: 'Transparent',
-              transparentGroup: true,
-              transparent: true,
-              inline: false,
-            },
-          ].map(({title, transparentGroup, ...typeProps}) => (
+          {buttonVariants.map(({title, transparentGroup, ...typeProps}) => (
             <div key={title} className={transparentGroup ? 'button-group button-group-transparent' : 'button-group'}>
               <H3>{title}</H3>
               {[{}, {active: true}, {disabled: true}, {loader: true}].map(stateProps => {
