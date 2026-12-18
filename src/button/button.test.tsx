@@ -5,6 +5,10 @@ import Button from './button';
 
 import styles from './button.css';
 
+function elementStyle(element: Element) {
+  return element.getAttribute('style') ?? '';
+}
+
 describe('Button', () => {
   it('should create component', () => {
     render(<Button />);
@@ -26,6 +30,46 @@ describe('Button', () => {
     expect(className).to.include(styles.loader);
     expect(className).to.include(styles.primaryBlock);
     expect(className).to.include(styles.short);
+  });
+
+  it('should render the block loader snake', () => {
+    render(<Button loader>{'Button'}</Button>);
+
+    const button = screen.getByRole('button');
+    const snake = button.querySelector(`.${styles.loaderSnake}`);
+    expect(snake).to.exist;
+    expect(snake).to.have.attribute('aria-hidden', 'true');
+    expect(snake?.getAttribute('style')).to.include('--ring-button-loader-perimeter');
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment}`)).to.have.length(8);
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment} > .${styles.loaderCornerWrapper}`)).to.have.length(4);
+    expect(snake?.querySelectorAll(`.${styles.loaderSegment} > .${styles.loaderCornerWrapper} > svg`)).to.have.length(
+      4,
+    );
+    for (const segment of [...(snake?.children ?? [])]) {
+      expect(elementStyle(segment)).to.include('--ring-button-loader-initial-transform');
+    }
+
+    expect(button.querySelector('.loaderBackground')).to.not.exist;
+  });
+
+  it('should not render the block loader snake for inline buttons', () => {
+    render(
+      <Button loader inline>
+        {'Button'}
+      </Button>,
+    );
+
+    expect(screen.getByRole('button').querySelector(`.${styles.loaderSnake}`)).to.not.exist;
+  });
+
+  it('should render the block loader snake for button links', () => {
+    render(
+      <Button loader href='http://www.jetbrains.com'>
+        {'Button'}
+      </Button>,
+    );
+
+    expect(screen.getByRole('button').querySelector(`.${styles.loaderSnake}`)).to.exist;
   });
 
   describe('transparent modifier', () => {

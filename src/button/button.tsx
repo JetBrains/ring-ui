@@ -8,6 +8,7 @@ import Icon, {type IconProps, type IconType, Size} from '../icon/icon';
 import ClickableLink, {type ClickableLinkProps} from '../link/clickable-link';
 import {type ControlsHeight, ControlsHeightContext} from '../global/controls-height';
 import {getButtonClasses} from './button.classes';
+import {ButtonLoaderSnake} from './button-loader-snake';
 
 import styles from './button.css';
 
@@ -142,7 +143,7 @@ export class Button extends PureComponent<ButtonProps> {
       className: classes,
       children: (
         <>
-          {loader && !isInline && <div className={styles.loaderBackground} />}
+          {loader && !isInline && <ButtonLoaderSnake />}
           {loader && isInline && (
             <div aria-hidden className={styles.loaderSweepWrapper}>
               {/* Two containers animated in opposite directions to animate the mask by
