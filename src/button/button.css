@@ -71,6 +71,7 @@
   background-color: var(--ring-button-background-color);
 
   font-family: var(--ring-font-family), sans-serif;
+  font-weight: var(--ring-font-weight-medium);
 
   &:hover,
   &:active,
@@ -90,17 +91,23 @@
   --ring-button-default-background-color: var(--ring-content-background-color);
   --ring-button-default-border-color: var(--ring-borders-color);
   --ring-button-border-color: var(--ring-button-default-border-color);
-  --ring-button-hover-border-color: var(--ring-border-accent-color);
-  --ring-button-pressed-border-color: var(--ring-border-accent-color);
+  --ring-button-hover-border-color: var(--ring-border-hover-color);
+  --ring-button-pressed-border-color: var(--ring-border-hover-color);
   --ring-button-active-border-color: var(--ring-main-color);
-  --ring-button-disabled-border-color: var(--ring-border-disabled-color);
+  --ring-button-disabled-border-color: var(--ring-borders-color);
   --ring-button-text-color: var(--ring-text-color);
-  --ring-button-padding-inline: calc(var(--ring-unit) * 2);
+  --ring-button-padding-inline: calc(var(--ring-unit) * 1.25);
 
   display: inline-block;
+  overflow: clip;
+
+  max-width: 300px;
 
   height: var(--ring-button-height);
   padding: var(--ring-button-padding-block) var(--ring-button-padding-inline);
+
+  text-align: center;
+  text-overflow: ellipsis;
 
   box-shadow: var(--ring-button-shadow) var(--ring-button-border-color);
 
@@ -135,9 +142,7 @@
     --ring-button-disabled-border-color: var(--ring-button-default-border-color);
   }
 
-  &:hover,
-  &:active,
-  &.active {
+  &:hover {
     background-color: transparent;
   }
 }
@@ -157,6 +162,10 @@
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--ring-button-focus-border-color);
   }
+}
+
+.regular {
+  font-weight: normal;
 }
 
 .icon {
@@ -221,13 +230,24 @@
   --ring-button-active-background-color: var(--ring-button-danger-active-color);
   --ring-button-active-hover-background-color: var(--ring-button-danger-active-color);
   --ring-button-active-pressed-background-color: var(--ring-button-danger-active-color);
-  --ring-button-focus-border-color: var(--ring-removed-background-color);
+  --ring-button-focus-border-color: var(--ring-error-border-color);
   --ring-button-hover-border-color: var(--ring-button-danger-hover-color);
   --ring-button-pressed-border-color: var(--ring-button-danger-hover-color);
   --ring-button-active-border-color: var(--ring-button-danger-hover-color);
   --ring-button-text-color: var(--ring-error-color);
-  --ring-button-disabled-text-color: var(--ring-removed-background-color);
+  --ring-button-disabled-text-color: var(--ring-error-border-color);
   --ring-button-loader-components: var(--ring-main-error-components);
+
+  &.inline {
+    &:hover {
+      --ring-button-text-color: var(--ring-error-link-hover-color);
+    }
+
+    &:active,
+    &.active {
+      --ring-button-text-color: var(--ring-error-color);
+    }
+  }
 }
 
 .flat {
@@ -252,8 +272,8 @@
   --ring-button-active-hover-background-color: var(--ring-main-hover-color);
   --ring-button-active-pressed-background-color: var(--ring-main-color);
   --ring-button-disabled-background-color: var(--ring-border-hover-color);
-  --ring-button-pressed-border-color: var(--ring-button-primary-border-color);
-  --ring-button-active-border-color: var(--ring-button-primary-border-color);
+  --ring-button-pressed-border-color: var(--ring-border-accent-color);
+  --ring-button-active-border-color: var(--ring-border-accent-color);
 
   composes: flat;
   composes: whiteText;
@@ -262,14 +282,14 @@
 .success {
   --ring-button-default-background-color: var(--ring-main-success-color);
   --ring-button-hover-background-color: var(--ring-main-success-hover-color);
-  --ring-button-pressed-background-color: var(--ring-main-success-hover-color);
-  --ring-button-active-background-color: var(--ring-main-success-hover-color);
+  --ring-button-pressed-background-color: var(--ring-main-success-color);
+  --ring-button-active-background-color: var(--ring-main-success-color);
   --ring-button-active-hover-background-color: var(--ring-main-success-hover-color);
-  --ring-button-active-pressed-background-color: var(--ring-main-success-hover-color);
-  --ring-button-disabled-background-color: var(--ring-added-background-color);
-  --ring-button-focus-border-color: var(--ring-border-hover-success-color);
-  --ring-button-pressed-border-color: var(--ring-success-color);
-  --ring-button-active-border-color: var(--ring-success-color);
+  --ring-button-active-pressed-background-color: var(--ring-main-success-color);
+  --ring-button-disabled-background-color: var(--ring-success-border-color);
+  --ring-button-focus-border-color: var(--ring-success-border-color);
+  --ring-button-pressed-border-color: var(--ring-success-border-hover-color);
+  --ring-button-active-border-color: var(--ring-success-border-hover-color);
 
   composes: flat;
   composes: whiteText;
@@ -278,31 +298,112 @@
 .error {
   --ring-button-default-background-color: var(--ring-main-error-color);
   --ring-button-hover-background-color: var(--ring-main-error-hover-color);
-  --ring-button-pressed-background-color: var(--ring-main-error-hover-color);
-  --ring-button-active-background-color: var(--ring-main-error-hover-color);
+  --ring-button-pressed-background-color: var(--ring-main-error-color);
+  --ring-button-active-background-color: var(--ring-main-error-color);
   --ring-button-active-hover-background-color: var(--ring-main-error-hover-color);
-  --ring-button-active-pressed-background-color: var(--ring-main-error-hover-color);
-  --ring-button-disabled-background-color: var(--ring-removed-background-color);
-  --ring-button-focus-border-color: var(--ring-border-hover-error-color);
-  --ring-button-pressed-border-color: var(--ring-error-color);
-  --ring-button-active-border-color: var(--ring-error-color);
+  --ring-button-active-pressed-background-color: var(--ring-main-error-color);
+  --ring-button-disabled-background-color: var(--ring-error-border-color);
+  --ring-button-focus-border-color: var(--ring-error-border-color);
+  --ring-button-pressed-border-color: var(--ring-error-border-hover-color);
+  --ring-button-active-border-color: var(--ring-error-border-hover-color);
 
   composes: flat;
   composes: whiteText;
 }
 
 .secondary {
-  --ring-button-default-background-color: var(--ring-tag-background-color);
-  --ring-button-hover-background-color: var(--ring-tag-hover-background-color);
+  --ring-button-default-background-color: var(--ring-tag-hover-background-color);
+  --ring-button-hover-background-color: var(--ring-borders-color);
   --ring-button-disabled-background-color: var(--ring-disabled-background-color);
   --ring-button-loader-components: var(--ring-secondary-components);
 
   composes: flat;
 }
 
+.purple {
+  --ring-button-default-background-color: var(--ring-main-purple-color);
+  --ring-button-hover-background-color: var(--ring-main-purple-hover-color);
+  --ring-button-pressed-background-color: var(--ring-main-purple-color);
+  --ring-button-active-background-color: var(--ring-main-purple-color);
+  --ring-button-active-hover-background-color: var(--ring-main-purple-hover-color);
+  --ring-button-active-pressed-background-color: var(--ring-main-purple-color);
+  --ring-button-disabled-background-color: var(--ring-purple-border-color);
+  --ring-button-focus-border-color: var(--ring-purple-border-color);
+  --ring-button-pressed-border-color: var(--ring-purple-border-hover-color);
+  --ring-button-active-border-color: var(--ring-purple-border-hover-color);
+
+  composes: flat;
+  composes: whiteText;
+}
+
+.purpleOutline {
+  --ring-button-default-background-color: var(--ring-content-background-color);
+  --ring-button-hover-background-color: var(--ring-content-background-color);
+  --ring-button-pressed-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-hover-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-pressed-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-disabled-background-color: var(--ring-content-background-color);
+  --ring-button-loader-components: var(--ring-main-purple-components);
+  --ring-button-focus-border-color: var(--ring-purple-border-color);
+  --ring-button-default-border-color: var(--ring-borders-color);
+  --ring-button-hover-border-color: var(--ring-purple-border-color);
+  --ring-button-pressed-border-color: var(--ring-purple-border-color);
+  --ring-button-active-border-color: var(--ring-purple-border-color);
+  --ring-button-disabled-border-color: var(--ring-borders-color);
+  --ring-button-disabled-text-color: var(--ring-purple-border-color);
+  --ring-button-text-color: var(--ring-purple-text-color);
+}
+
+.purpleGreyOutline {
+  --ring-button-default-background-color: var(--ring-content-background-color);
+  --ring-button-hover-background-color: var(--ring-content-background-color);
+  --ring-button-pressed-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-hover-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-active-pressed-background-color: var(--ring-purple-subtle-background-color);
+  --ring-button-disabled-background-color: var(--ring-content-background-color);
+  --ring-button-loader-components: var(--ring-main-purple-components);
+  --ring-button-focus-border-color: var(--ring-purple-border-color);
+  --ring-button-default-border-color: var(--ring-borders-color);
+  --ring-button-hover-border-color: var(--ring-purple-border-color);
+  --ring-button-pressed-border-color: var(--ring-purple-border-color);
+  --ring-button-active-border-color: var(--ring-purple-border-color);
+  --ring-button-disabled-border-color: var(--ring-borders-color);
+  --ring-button-text-color: var(--ring-text-color);
+}
+
+.greyLink {
+  --ring-button-default-background-color: transparent;
+  --ring-button-hover-background-color: transparent;
+  --ring-button-pressed-background-color: transparent;
+  --ring-button-active-background-color: transparent;
+  --ring-button-active-hover-background-color: transparent;
+  --ring-button-active-pressed-background-color: transparent;
+  --ring-button-disabled-background-color: transparent;
+  --ring-button-loader-components: var(--ring-secondary-components);
+  --ring-button-focus-border-color: var(--ring-disabled-color);
+  --ring-button-text-color: var(--ring-secondary-color);
+
+  composes: flat;
+
+  &:hover {
+    --ring-button-text-color: var(--ring-text-color);
+  }
+
+  &:active,
+  &.active {
+    --ring-button-text-color: var(--ring-secondary-color);
+  }
+}
+
 .ghost {
   --ring-button-default-background-color: transparent;
-  --ring-button-hover-background-color: var(--ring-tag-hover-background-color);
+  --ring-button-hover-background-color: var(--ring-tag-background-color);
+  --ring-button-pressed-background-color: var(--ring-selected-background-color);
+  --ring-button-active-background-color: var(--ring-selected-background-color);
+  --ring-button-active-hover-background-color: var(--ring-selected-background-color);
+  --ring-button-active-pressed-background-color: var(--ring-selected-background-color);
   --ring-button-text-color: var(--ring-secondary-color);
 
   composes: flat;
@@ -310,7 +411,7 @@
   &:hover,
   &:active,
   &.active {
-    --ring-button-text-color: var(--ring-text-color);
+    --ring-button-text-color: var(--ring-link-color);
   }
 
   &.inline {

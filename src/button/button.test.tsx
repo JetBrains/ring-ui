@@ -28,6 +28,24 @@ describe('Button', () => {
     expect(className).to.include(styles.short);
   });
 
+  it('should set purple and grey variant modifiers', () => {
+    render(
+      <>
+        <Button purple />
+        <Button purpleOutline />
+        <Button purpleGreyOutline />
+        <Button greyLink />
+      </>,
+    );
+
+    const [purple, purpleOutline, purpleGreyOutline, greyLink] = screen.getAllByRole('button');
+
+    expect(purple).to.have.class(styles.purple);
+    expect(purpleOutline).to.have.class(styles.purpleOutline);
+    expect(purpleGreyOutline).to.have.class(styles.purpleGreyOutline);
+    expect(greyLink).to.have.class(styles.greyLink);
+  });
+
   describe('transparent modifier', () => {
     it('should apply transparent modifier', () => {
       render(<Button transparent />);
@@ -42,6 +60,10 @@ describe('Button', () => {
       ['error', {error: true}],
       ['secondary', {secondary: true}],
       ['ghost', {ghost: true}],
+      ['purple', {purple: true}],
+      ['purple outline', {purpleOutline: true}],
+      ['purple grey outline', {purpleGreyOutline: true}],
+      ['grey link', {greyLink: true}],
     ])('should not apply transparent modifier when %s is set', (_name, variant) => {
       render(<Button transparent {...variant} />);
 
@@ -64,6 +86,20 @@ describe('Button', () => {
     render(<Button className={CUSTOM_CLASS} />);
 
     expect(screen.getByRole('button')).to.have.class(CUSTOM_CLASS);
+  });
+
+  it('should apply the opt-in regular font variant', () => {
+    render(
+      <>
+        <Button>{'Medium button'}</Button>
+        <Button regular>{'Regular button'}</Button>
+      </>,
+    );
+
+    const [medium, regular] = screen.getAllByRole('button');
+
+    expect(medium).to.not.have.class(styles.regular);
+    expect(regular).to.have.class(styles.regular);
   });
 
   it('should render link instead of button if href specified', () => {

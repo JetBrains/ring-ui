@@ -37,10 +37,14 @@ const buttonVariants: ButtonVariant[] = [
   {title: 'Secondary', secondary: true, inline: false},
   {title: 'Ghost', ghost: true, inline: false},
   {title: 'Danger', danger: true, inline: false},
+  {title: 'Purple', purple: true, inline: false},
+  {title: 'Purple Outline', purpleOutline: true, inline: false},
+  {title: 'Purple Grey Outline', purpleGreyOutline: true, inline: false},
   {title: 'Inline', inline: true},
   {title: 'Primary Inline', primary: true, inline: true},
   {title: 'Ghost Inline', ghost: true, inline: true},
   {title: 'Danger Inline', danger: true, inline: true},
+  {title: 'Grey Link', greyLink: true, inline: true},
   {
     title: 'Transparent',
     transparentGroup: true,
@@ -140,8 +144,24 @@ basic.parameters = {
     align-items: baseline;
     gap: calc(var(--ring-unit) * 2);
   }
+
 </style>`,
 };
+
+export const fontWeights = () => (
+  <div style={{display: 'flex', gap: 8, alignItems: 'baseline'}}>
+    <Button>Medium button</Button>
+    <Button regular>Regular button</Button>
+  </div>
+);
+
+fontWeights.storyName = 'font weights';
+fontWeights.parameters = {screenshots: {skip: true}};
+
+export const longLabel = () => <Button>{'Install the plugin and start using it in your workspace immediately'}</Button>;
+
+longLabel.storyName = 'long label';
+longLabel.parameters = {screenshots: {skip: true}};
 
 export const longAction = () => {
   class Sleeper extends Component {
