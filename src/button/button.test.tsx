@@ -5,6 +5,10 @@ import Button from './button';
 
 import styles from './button.css';
 
+function elementStyle(element: Element) {
+  return element.getAttribute('style') ?? '';
+}
+
 describe('Button', () => {
   it('should create component', () => {
     render(<Button />);
@@ -41,6 +45,9 @@ describe('Button', () => {
     expect(snake?.querySelectorAll(`.${styles.loaderSegment} > .${styles.loaderCornerWrapper} > svg`)).to.have.length(
       4,
     );
+    for (const segment of [...(snake?.children ?? [])]) {
+      expect(elementStyle(segment)).to.include('--ring-button-loader-initial-transform');
+    }
 
     expect(button.querySelector('.loaderBackground')).to.not.exist;
   });

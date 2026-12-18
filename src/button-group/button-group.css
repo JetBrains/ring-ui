@@ -160,8 +160,10 @@
 }
 
 .buttonGroup .buttonClass.loaderClass {
-  --ring-button-border-radius-left: var(--ring-border-radius);
-  --ring-button-border-radius-right: var(--ring-border-radius);
+  --ring-button-loader-left-outer-radius: var(--ring-border-radius);
+  --ring-button-loader-right-outer-radius: var(--ring-border-radius);
+  --ring-button-border-radius-left: 0;
+  --ring-button-border-radius-right: 0;
 }
 
 .split {
@@ -257,6 +259,10 @@
       z-index: var(--ring-button-group-default-z-index);
     }
   }
+}
+
+.buttonGroup .buttonClass.loaderClass {
+  z-index: auto;
 }
 
 .help {

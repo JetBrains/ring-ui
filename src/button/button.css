@@ -477,6 +477,7 @@
   --ring-button-loader-shimmer-duration: 0s;
 
   position: absolute;
+  z-index: 5;
   top: 0;
   right: 0;
   bottom: 0;
@@ -557,6 +558,8 @@
     width: var(--ring-button-loader-snake-length);
     height: 2px;
 
+    transform: var(--ring-button-loader-initial-transform, none);
+
     animation-name: button-loader-right;
 
     border-radius: 2px;
@@ -575,6 +578,8 @@
 
     width: 2px;
     height: var(--ring-button-loader-snake-length);
+
+    transform: var(--ring-button-loader-initial-transform, none);
 
     animation-name: button-loader-down;
 
@@ -595,6 +600,8 @@
     width: var(--ring-button-loader-snake-length);
     height: 2px;
 
+    transform: var(--ring-button-loader-initial-transform, none);
+
     animation-name: button-loader-left;
 
     border-radius: 2px;
@@ -614,6 +621,8 @@
     width: 2px;
     height: var(--ring-button-loader-snake-length);
 
+    transform: var(--ring-button-loader-initial-transform, none);
+
     animation-name: button-loader-up;
 
     border-radius: 2px;
@@ -628,7 +637,7 @@
     width: var(--ring-button-loader-corner-diameter);
     height: var(--ring-button-loader-corner-diameter);
 
-    transform: rotate(calc(var(--ring-button-loader-corner-angle) + 90deg));
+    transform: var(--ring-button-loader-initial-transform, none);
 
     animation-name: var(--ring-button-loader-corner-animation-name, none);
   }
@@ -715,35 +724,6 @@
 .loaderFrame .loaderSegment::before,
 .loaderFrame .loaderSegment > .loaderCornerWrapper {
   animation-delay: calc(var(--ring-button-loader-delay) + var(--ring-button-loader-frame-delay));
-}
-
-:global([data-block-animations]) .loaderSegment::before,
-:global([data-block-animations]) .loaderSegment > .loaderCornerWrapper {
-  animation-duration: var(--ring-button-loader-lap-duration) !important;
-  animation-play-state: paused !important;
-  animation-timing-function: linear !important;
-  animation-delay: calc(var(--ring-button-loader-delay) + var(--ring-button-loader-frame-delay, 0s)) !important;
-  animation-iteration-count: infinite !important;
-}
-
-:global([data-block-animations]) .loaderSegmentTop::before {
-  animation-name: button-loader-right !important;
-}
-
-:global([data-block-animations]) .loaderSegmentRight::before {
-  animation-name: button-loader-down !important;
-}
-
-:global([data-block-animations]) .loaderSegmentBottom::before {
-  animation-name: button-loader-left !important;
-}
-
-:global([data-block-animations]) .loaderSegmentLeft::before {
-  animation-name: button-loader-up !important;
-}
-
-:global([data-block-animations]) .loaderSegment > .loaderCornerWrapper {
-  animation-name: var(--ring-button-loader-corner-animation-name, none) !important;
 }
 
 .delayed::after {

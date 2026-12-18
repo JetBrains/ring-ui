@@ -30,7 +30,8 @@ describe('Button loader geometry', () => {
           height: '24px',
           borderTopLeftRadius: '4px',
           borderTopRightRadius: '4px',
-        }) as CSSStyleDeclaration,
+          getPropertyValue: () => '',
+        }) as unknown as CSSStyleDeclaration,
     );
 
     const geometry = getButtonLoaderGeometry(element);
@@ -42,6 +43,34 @@ describe('Button loader geometry', () => {
     expect(geometry.leftCornerDiameter).to.equal(8);
     expect(geometry.rightCornerDiameter).to.equal(8);
     expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
+  });
+
+  it('should use loader radius overrides without changing the host border radius', () => {
+    const element = document.createElement('button');
+
+    vi.stubGlobal(
+      'getComputedStyle',
+      () =>
+        ({
+          width: '60px',
+          height: '24px',
+          borderTopLeftRadius: '0px',
+          borderTopRightRadius: '0px',
+          getPropertyValue: (name: string) =>
+            name === '--ring-button-loader-left-outer-radius' || name === '--ring-button-loader-right-outer-radius'
+              ? '4px'
+              : '',
+        }) as unknown as CSSStyleDeclaration,
+    );
+
+    const geometry = getButtonLoaderGeometry(element);
+
+    expect(geometry.leftRadius).to.equal(3);
+    expect(geometry.rightRadius).to.equal(3);
+    expect(geometry.leftCornerSize).to.equal(4);
+    expect(geometry.rightCornerSize).to.equal(4);
+    expect(geometry.leftCornerDiameter).to.equal(8);
+    expect(geometry.rightCornerDiameter).to.equal(8);
   });
 
   it('should measure untransformed host dimensions', () => {
@@ -56,12 +85,28 @@ describe('Button loader geometry', () => {
           height: '24px',
           borderTopLeftRadius: '4px',
           borderTopRightRadius: '4px',
-        }) as CSSStyleDeclaration,
+          getPropertyValue: () => '',
+        }) as unknown as CSSStyleDeclaration,
     );
 
     const geometry = getButtonLoaderGeometry(element);
 
     expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
+  });
+
+  it('should calculate the initial transforms for the blocked-animation frame', () => {
+    const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
+
+    expect(geometry.initialTransforms).to.deep.equal([
+      'translateX(0px)',
+      'rotate(180deg)',
+      'translateY(98.1372px)',
+      'rotate(270deg)',
+      'translateX(-77.4248px)',
+      'rotate(180deg)',
+      'translateY(-20.7124px)',
+      'rotate(213.4335deg)',
+    ]);
   });
 
   it('should derive corner timing from its arc length', () => {

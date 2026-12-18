@@ -33,6 +33,7 @@ export interface ButtonLoaderGeometry {
   lapSeconds: number;
   shimmerSeconds: number;
   segmentDelays: number[];
+  initialTransforms: string[];
 }
 
 const SNAKE_LENGTH_RATIO = 0.36;
@@ -48,10 +49,70 @@ const FULL_ROTATION = 180;
 const CSS_NUMBER_PRECISION = 4;
 const SEAM_OVERLAP_PX = 0.25;
 const MAX_ASIN_RATIO = 1;
+const TOP_SEGMENT_INDEX = 0;
+const RIGHT_SEGMENT_INDEX = 2;
+const BOTTOM_SEGMENT_INDEX = 4;
+const LEFT_SEGMENT_INDEX = 6;
+const CORNER_INDEX_OFFSET = 1;
+const CORNER_ANGLE_MULTIPLIER = 3;
 
 const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
 const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + BORDER_INSET);
 const getCornerDiameter = (radius: number) => (radius === 0 ? 0 : 2 * (radius + BORDER_INSET));
+
+interface CornerKeyframe {
+  offset: number;
+  rotation: number;
+}
+
+function formatTransformNumber(value: number) {
+  return Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
+}
+
+function getCornerKeyframes(timing: ButtonLoaderCornerTiming): CornerKeyframe[] {
+  const keyframes: CornerKeyframe[] = [
+    {offset: 0, rotation: -FULL_ROTATION},
+    {offset: timing.headEntryRatio, rotation: -timing.headEntryRotation},
+    {offset: timing.headExitRatio, rotation: -timing.headExitRotation},
+  ];
+
+  if (timing.headCenterRatio < timing.tailStartRatio) {
+    keyframes.push({offset: timing.headCenterRatio, rotation: 0});
+  }
+
+  if (timing.headExitRatio < timing.tailStartRatio) {
+    keyframes.push({offset: timing.tailStartRatio, rotation: 0});
+  }
+
+  keyframes.push(
+    {offset: timing.tailEntryRatio, rotation: timing.tailEntryRotation},
+    {offset: timing.tailExitRatio, rotation: timing.tailExitRotation},
+    {offset: timing.idleRatio, rotation: FULL_ROTATION},
+    {offset: 1, rotation: FULL_ROTATION},
+  );
+
+  return keyframes;
+}
+
+function interpolateCornerRotation(timing: ButtonLoaderCornerTiming, progress: number) {
+  const keyframes = getCornerKeyframes(timing);
+
+  for (let index = 1; index < keyframes.length; index += 1) {
+    const previous = keyframes[index - 1];
+    const current = keyframes[index];
+
+    if (progress <= current.offset) {
+      const ratio = (progress - previous.offset) / (current.offset - previous.offset);
+      return previous.rotation + (current.rotation - previous.rotation) * ratio;
+    }
+  }
+
+  return FULL_ROTATION;
+}
+
+function getCornerInitialTransform(timing: ButtonLoaderCornerTiming, progress: number, cornerAngle: number) {
+  return `rotate(${formatTransformNumber(cornerAngle + interpolateCornerRotation(timing, progress))}deg)`;
+}
 
 function formatCornerNumber(value: number) {
   return Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
@@ -140,6 +201,11 @@ function parseOuterRadius(value: string) {
   return Number.isFinite(radius) ? Math.max(0, radius) : 0;
 }
 
+function parseOptionalOuterRadius(value: string, fallback: number) {
+  const radius = parseFloat(value);
+  return Number.isFinite(radius) ? Math.max(0, radius) : fallback;
+}
+
 export function calculateButtonLoaderGeometry(
   width: number,
   height: number,
@@ -185,6 +251,7 @@ export function calculateButtonLoaderGeometry(
       lapSeconds: 0,
       shimmerSeconds: 0,
       segmentDelays: Array.from({length: SEGMENT_COUNT}, () => 0),
+      initialTransforms: Array.from({length: SEGMENT_COUNT}, () => 'none'),
     };
   }
 
@@ -195,6 +262,36 @@ export function calculateButtonLoaderGeometry(
     const delay = lapSeconds * (segmentOffset / perimeter - 1);
     segmentOffset += length;
     return delay;
+  });
+
+  const cornerAngles = [0, RIGHT_ANGLE, 2 * RIGHT_ANGLE, CORNER_ANGLE_MULTIPLIER * RIGHT_ANGLE];
+  const initialTransforms = segmentLengths.map((_length, index) => {
+    const progress = (-segmentDelays[index] / lapSeconds) % 1;
+
+    if (index === TOP_SEGMENT_INDEX) {
+      return `translateX(${formatTransformNumber(perimeter * progress)}px)`;
+    }
+
+    if (index === RIGHT_SEGMENT_INDEX) {
+      return `translateY(${formatTransformNumber(perimeter * progress)}px)`;
+    }
+
+    if (index === BOTTOM_SEGMENT_INDEX) {
+      return `translateX(${formatTransformNumber(-perimeter * progress)}px)`;
+    }
+
+    if (index === LEFT_SEGMENT_INDEX) {
+      return `translateY(${formatTransformNumber(-perimeter * progress)}px)`;
+    }
+
+    const cornerIndex = Math.floor((index - CORNER_INDEX_OFFSET) / 2);
+    const timing =
+      index === TOP_SEGMENT_INDEX + CORNER_INDEX_OFFSET || index === RIGHT_SEGMENT_INDEX + CORNER_INDEX_OFFSET
+        ? getCornerTiming(rightRadius, perimeter)
+        : getCornerTiming(leftRadius, perimeter);
+    const adjustedProgress = (-(segmentDelays[index] - timing.headAdvanceRatio * lapSeconds) / lapSeconds) % 1;
+
+    return getCornerInitialTransform(timing, adjustedProgress, cornerAngles[cornerIndex]);
   });
 
   return {
@@ -216,6 +313,7 @@ export function calculateButtonLoaderGeometry(
     lapSeconds,
     shimmerSeconds: lapSeconds * SHIMMER_LAP_RATIO,
     segmentDelays,
+    initialTransforms,
   };
 }
 
@@ -223,11 +321,14 @@ export function getButtonLoaderGeometry(element: HTMLElement): ButtonLoaderGeome
   const computedStyle = getComputedStyle(element);
   const width = parseFloat(computedStyle.width);
   const height = parseFloat(computedStyle.height);
-
-  return calculateButtonLoaderGeometry(
-    width,
-    height,
+  const leftOuterRadius = parseOptionalOuterRadius(
+    computedStyle.getPropertyValue('--ring-button-loader-left-outer-radius'),
     parseOuterRadius(computedStyle.borderTopLeftRadius),
+  );
+  const rightOuterRadius = parseOptionalOuterRadius(
+    computedStyle.getPropertyValue('--ring-button-loader-right-outer-radius'),
     parseOuterRadius(computedStyle.borderTopRightRadius),
   );
+
+  return calculateButtonLoaderGeometry(width, height, leftOuterRadius, rightOuterRadius);
 }

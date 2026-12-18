@@ -14,7 +14,6 @@ import queryAssistStyles from '../src/query-assist/query-assist.css';
 const params = new URLSearchParams(location.search.slice(1));
 if (params.has('block-animations')) {
   document.body.classList.add(styles.blockAnimations);
-  document.body.dataset.blockAnimations = 'true';
 }
 
 export const parameters = {

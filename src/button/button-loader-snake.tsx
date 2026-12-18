@@ -112,6 +112,11 @@ export function ButtonLoaderSnake() {
           return;
         }
 
+        segment.style.setProperty(
+          '--ring-button-loader-initial-transform',
+          geometry.initialTransforms[index] ?? 'none',
+        );
+
         if (index % 2 === 0) {
           segment.style.setProperty('--ring-button-loader-delay', `${delay}s`);
           return;
