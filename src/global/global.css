@@ -45,12 +45,6 @@
   line-height: var(--ring-line-height-taller);
 }
 
-.font-medium {
-  composes: font;
-
-  font-weight: var(--ring-font-weight-medium);
-}
-
 /* To be used at large sizes */
 /* As close as possible to Helvetica Neue Thin (to replace Gotham) */
 .thin-font {
