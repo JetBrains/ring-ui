@@ -115,6 +115,12 @@ describe('Url', () => {
     it('should not encode dollar', () => {
       expect(encodeURL('hub', {$top: '1'})).to.be.equal('hub?$top=1');
     });
+
+    it('should insert query parameters before the fragment', () => {
+      expect(encodeURL('hub#section', {a: 'a'})).to.be.equal('hub?a=a#section');
+      expect(encodeURL('hub?c=c#section', {a: 'a'})).to.be.equal('hub?c=c&a=a#section');
+      expect(encodeURL('hub#section?not-a-query', {a: 'a'})).to.be.equal('hub?a=a#section?not-a-query');
+    });
   });
 
   describe('isDataURI', () => {

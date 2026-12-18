@@ -139,9 +139,12 @@ function customEncodeURIComponent(str: unknown) {
  */
 export function encodeURL(url: string, params: Record<string, unknown>) {
   const equalsSign = '=';
-  const firstSeparator = url.indexOf('?') === -1 ? '?' : '&';
+  const hashIndex = url.indexOf('#');
+  const baseUrl = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const fragment = hashIndex === -1 ? '' : url.slice(hashIndex);
+  const firstSeparator = baseUrl.indexOf('?') === -1 ? '?' : '&';
 
-  let res = url;
+  let res = baseUrl;
   let k;
   let i = 0;
 
@@ -155,7 +158,7 @@ export function encodeURL(url: string, params: Record<string, unknown>) {
     }
   }
 
-  return res;
+  return res + fragment;
 }
 
 export function isDataURI(uri: string) {
