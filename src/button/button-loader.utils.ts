@@ -21,8 +21,8 @@ export interface ButtonLoaderGeometry {
   rightCornerSize: number;
   leftCornerDiameter: number;
   rightCornerDiameter: number;
-  leftCornerMask: string;
-  rightCornerMask: string;
+  leftCornerPath: string;
+  rightCornerPath: string;
   leftCornerTiming: ButtonLoaderCornerTiming;
   rightCornerTiming: ButtonLoaderCornerTiming;
   horizontalSide: number;
@@ -41,8 +41,7 @@ const MAX_LAP_SECONDS = 3.6;
 const SHIMMER_LAP_RATIO = 1.5;
 const SEGMENT_COUNT = 8;
 const BORDER_INSET = 1;
-const MASK_STROKE_WIDTH = 2;
-const MASK_CAP_RADIUS = 1;
+const CORNER_CAP_RADIUS = 1;
 const RIGHT_ANGLE = 90;
 const DIAGONAL_ANGLE = 45;
 const FULL_ROTATION = 180;
@@ -54,23 +53,21 @@ const getCornerLength = (radius: number) => (Math.PI * radius) / 2;
 const getCornerSize = (radius: number) => (radius === 0 ? 0 : radius + BORDER_INSET);
 const getCornerDiameter = (radius: number) => (radius === 0 ? 0 : 2 * (radius + BORDER_INSET));
 
-function formatMaskNumber(value: number) {
+function formatCornerNumber(value: number) {
   return Number(value.toFixed(CSS_NUMBER_PRECISION)).toString();
 }
 
-function getCornerMask(radius: number) {
+function getCornerPath(radius: number) {
   if (radius === 0) {
-    return 'none';
+    return '';
   }
 
-  const diameter = getCornerDiameter(radius);
   const center = radius + BORDER_INSET;
   const endpointOffset = radius / Math.SQRT2;
-  const start = formatMaskNumber(center - endpointOffset);
-  const end = formatMaskNumber(center + endpointOffset);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${diameter} ${diameter}'><path d='M${start} ${start}A${radius} ${radius} 0 0 1 ${end} ${end}' fill='none' stroke='black' stroke-width='${MASK_STROKE_WIDTH}' stroke-linecap='round'/></svg>`;
+  const start = formatCornerNumber(center - endpointOffset);
+  const end = formatCornerNumber(center + endpointOffset);
 
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return `M${start} ${start}A${radius} ${radius} 0 0 1 ${end} ${end}`;
 }
 
 function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerTiming {
@@ -93,7 +90,7 @@ function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerT
   }
 
   const transitionRatio = getCornerLength(radius) / perimeter;
-  const capAngle = (Math.asin(Math.min(MAX_ASIN_RATIO, MASK_CAP_RADIUS / radius)) * FULL_ROTATION) / Math.PI;
+  const capAngle = (Math.asin(Math.min(MAX_ASIN_RATIO, CORNER_CAP_RADIUS / radius)) * FULL_ROTATION) / Math.PI;
   const entryAngle = Math.max(0, DIAGONAL_ANGLE - capAngle);
   const exitAngle = Math.min(RIGHT_ANGLE, DIAGONAL_ANGLE + capAngle);
   const headEntryRatio = transitionRatio * (entryAngle / RIGHT_ANGLE);
@@ -176,8 +173,8 @@ export function calculateButtonLoaderGeometry(
       rightCornerSize: getCornerSize(rightRadius),
       leftCornerDiameter: getCornerDiameter(leftRadius),
       rightCornerDiameter: getCornerDiameter(rightRadius),
-      leftCornerMask: getCornerMask(leftRadius),
-      rightCornerMask: getCornerMask(rightRadius),
+      leftCornerPath: getCornerPath(leftRadius),
+      rightCornerPath: getCornerPath(rightRadius),
       leftCornerTiming: getCornerTiming(leftRadius, perimeter),
       rightCornerTiming: getCornerTiming(rightRadius, perimeter),
       horizontalSide,
@@ -207,8 +204,8 @@ export function calculateButtonLoaderGeometry(
     rightCornerSize: getCornerSize(rightRadius),
     leftCornerDiameter: getCornerDiameter(leftRadius),
     rightCornerDiameter: getCornerDiameter(rightRadius),
-    leftCornerMask: getCornerMask(leftRadius),
-    rightCornerMask: getCornerMask(rightRadius),
+    leftCornerPath: getCornerPath(leftRadius),
+    rightCornerPath: getCornerPath(rightRadius),
     leftCornerTiming: getCornerTiming(leftRadius, perimeter),
     rightCornerTiming: getCornerTiming(rightRadius, perimeter),
     horizontalSide,

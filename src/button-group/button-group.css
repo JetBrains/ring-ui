@@ -159,11 +159,11 @@
   composes: buttonGroup from '../button-toolbar/button-toolbar.css';
 }
 
-.common button:not(:where(.buttonClass)) {
+.split button:not(:where(.buttonClass)) {
   border-radius: 0;
 }
 
-.common .buttonClass {
+.split .buttonClass {
   --ring-button-border-radius-left: 0;
   --ring-button-border-radius-right: 0;
 }

@@ -458,7 +458,8 @@
 @keyframes sweep-back { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 
 .loaderSnake.loaderAnimationReset {
-  & *::before {
+  & *::before,
+  & .loaderCornerSvg {
     animation-name: none;
   }
 }
@@ -489,24 +490,41 @@
   pointer-events: none;
 }
 
+.loaderCornerSvg {
+  display: block;
+}
+
 .loaderSegment {
   position: absolute;
 
   overflow: hidden;
 
-  &::before {
+  &::before,
+  & > svg {
     position: absolute;
 
     box-sizing: border-box;
 
-    content: '';
     animation-duration: var(--ring-button-loader-lap-duration);
     animation-timing-function: linear;
-
     animation-delay: var(--ring-button-loader-delay);
     animation-iteration-count: infinite;
+  }
+
+  &::before {
+    content: '';
 
     background-color: rgb(var(--ring-button-loader-components));
+  }
+
+  & > svg {
+    fill: none;
+    stroke: rgb(var(--ring-button-loader-components));
+    stroke-width: 2;
+    stroke-linecap: round;
+    transform-box: view-box;
+
+    transform-origin: center;
   }
 }
 
@@ -600,26 +618,19 @@
 .loaderSegmentBottomRight,
 .loaderSegmentBottomLeft,
 .loaderSegmentTopLeft {
-  &::before {
+  & > svg {
     width: var(--ring-button-loader-corner-diameter);
     height: var(--ring-button-loader-corner-diameter);
 
     transform: rotate(calc(var(--ring-button-loader-corner-angle) + 90deg));
 
     animation-name: var(--ring-button-loader-corner-animation-name, none);
-
-    mask-image: var(--ring-button-loader-corner-mask, none);
-
-    mask-repeat: no-repeat;
-
-    mask-size: 100% 100%;
   }
 }
 
 .loaderSegmentTopRight {
   --ring-button-loader-corner-size: var(--ring-button-loader-right-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-right-corner-diameter);
-  --ring-button-loader-corner-mask: var(--ring-button-loader-right-corner-mask);
   --ring-button-loader-corner-angle: 0deg;
 
   top: 0;
@@ -628,7 +639,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  &::before {
+  & > svg {
     top: 0;
     left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
@@ -637,7 +648,6 @@
 .loaderSegmentBottomRight {
   --ring-button-loader-corner-size: var(--ring-button-loader-right-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-right-corner-diameter);
-  --ring-button-loader-corner-mask: var(--ring-button-loader-right-corner-mask);
   --ring-button-loader-corner-angle: 90deg;
 
   right: 0;
@@ -646,7 +656,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  &::before {
+  & > svg {
     top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
     left: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
   }
@@ -655,7 +665,6 @@
 .loaderSegmentBottomLeft {
   --ring-button-loader-corner-size: var(--ring-button-loader-left-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-left-corner-diameter);
-  --ring-button-loader-corner-mask: var(--ring-button-loader-left-corner-mask);
   --ring-button-loader-corner-angle: 180deg;
 
   bottom: 0;
@@ -664,7 +673,7 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  &::before {
+  & > svg {
     top: calc(-1 * (var(--ring-button-loader-corner-diameter) - var(--ring-button-loader-corner-size)));
     left: 0;
   }
@@ -673,7 +682,6 @@
 .loaderSegmentTopLeft {
   --ring-button-loader-corner-size: var(--ring-button-loader-left-corner-size);
   --ring-button-loader-corner-diameter: var(--ring-button-loader-left-corner-diameter);
-  --ring-button-loader-corner-mask: var(--ring-button-loader-left-corner-mask);
   --ring-button-loader-corner-angle: 270deg;
 
   top: 0;
@@ -682,10 +690,25 @@
   width: var(--ring-button-loader-corner-size);
   height: var(--ring-button-loader-corner-size);
 
-  &::before {
+  & > svg {
     top: 0;
     left: 0;
   }
+}
+
+.loaderFrame {
+  --ring-button-loader-frame-delay: 0s;
+}
+
+.loaderFrame .loaderSnake,
+.loaderFrame .loaderSegment::before,
+.loaderFrame .loaderSegment > svg {
+  animation-play-state: paused;
+}
+
+.loaderFrame .loaderSegment::before,
+.loaderFrame .loaderSegment > svg {
+  animation-delay: calc(var(--ring-button-loader-delay) + var(--ring-button-loader-frame-delay));
 }
 
 .delayed::after {

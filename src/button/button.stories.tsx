@@ -1,4 +1,4 @@
-import {Component, Fragment} from 'react';
+import {Component, Fragment, type CSSProperties} from 'react';
 import pencilIcon from '@jetbrains/icons/pencil';
 import pencil12pxIcon from '@jetbrains/icons/pencil-12px';
 import hourglassIcon from '@jetbrains/icons/hourglass';
@@ -8,6 +8,8 @@ import LoaderInline from '../loader-inline/loader-inline';
 import {ControlsHeight, ControlsHeightContext} from '../global/controls-height';
 import Button, {type ButtonBaseProps, type ButtonProps} from './button';
 import {H2, H3} from '../heading/heading';
+
+import styles from './button.css';
 
 export default {
   title: 'Components/Button',
@@ -191,3 +193,26 @@ export const longAction = () => {
 
 longAction.storyName = 'long action';
 longAction.parameters = {screenshots: {skip: true}};
+
+export const loaderFrames = () => (
+  <div style={{display: 'flex', gap: 16, alignItems: 'baseline'}}>
+    {[
+      {label: '0%', delay: 0},
+      {label: '25%', delay: -0.45},
+      {label: '50%', delay: -0.9},
+      {label: '75%', delay: -1.35},
+    ].map(({label, delay}) => (
+      <Button
+        key={label}
+        loader
+        className={styles.loaderFrame}
+        style={{'--ring-button-loader-frame-delay': `${delay}s`} as CSSProperties}
+      >
+        {label}
+      </Button>
+    ))}
+  </div>
+);
+
+loaderFrames.storyName = 'loader frames';
+loaderFrames.parameters = {screenshots: {skip: true}};

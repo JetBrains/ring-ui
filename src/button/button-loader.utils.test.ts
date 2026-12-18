@@ -75,13 +75,11 @@ describe('Button loader geometry', () => {
     expect(timing.idleRatio - timing.tailStartRatio).to.be.closeTo(2 * cornerRatio, 1e-9);
   });
 
-  it('should generate a corner mask from the measured radius', () => {
+  it('should generate a corner path from the measured radius', () => {
     const geometry = calculateButtonLoaderGeometry(60, 24, 8, 8);
-    const mask = decodeURIComponent(geometry.leftCornerMask);
 
-    expect(mask).to.include("viewBox='0 0 16 16'");
-    expect(mask).to.include('A7 7 0 0 1 12.9497 12.9497');
-    expect(mask).to.include("stroke-width='2'");
+    expect(geometry.leftCornerPath).to.include('A7 7 0 0 1 12.9497 12.9497');
+    expect(geometry.rightCornerPath).to.equal(geometry.leftCornerPath);
   });
 
   it('should support corner radii smaller than the round cap', () => {
@@ -115,8 +113,8 @@ describe('Button loader geometry', () => {
     expect(geometry.rightCornerSize).to.equal(0);
     expect(geometry.leftCornerDiameter).to.equal(0);
     expect(geometry.rightCornerDiameter).to.equal(0);
-    expect(geometry.leftCornerMask).to.equal('none');
-    expect(geometry.rightCornerMask).to.equal('none');
+    expect(geometry.leftCornerPath).to.equal('');
+    expect(geometry.rightCornerPath).to.equal('');
     expect(geometry.leftCornerTiming.transitionRatio).to.equal(0);
     expect(geometry.rightCornerTiming.transitionRatio).to.equal(0);
     expect(geometry.perimeter).to.equal(2 * (60 - 2) + 2 * (24 - 2));
@@ -141,6 +139,8 @@ describe('Button loader geometry', () => {
     expect(geometry.rightCornerSize).to.equal(0);
     expect(geometry.leftCornerDiameter).to.equal(8);
     expect(geometry.rightCornerDiameter).to.equal(0);
+    expect(geometry.leftCornerPath).to.include('A3 3 0 0 1');
+    expect(geometry.rightCornerPath).to.equal('');
     expect(geometry.perimeter).to.be.closeTo(
       2 * (60 - 2 - 3) + (24 - 2) + (24 - 2 - 6) + 2 * ((Math.PI * 3) / 2),
       1e-9,
