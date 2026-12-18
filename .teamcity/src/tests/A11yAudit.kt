@@ -14,7 +14,8 @@ object A11yAudit : BuildType({
   allowExternalStatus = true
   artifactRules = """
     storybook-dist => storybook-dist.zip
-    test-results/a11y-audit.xml
+    test-results/a11y-audit-light.xml
+    test-results/a11y-audit-dark.xml
   """.trimIndent()
   buildNumberPattern = "${UnitTestsAndBuild.depParamRefs.buildNumber}"
 
@@ -34,7 +35,10 @@ object A11yAudit : BuildType({
   features {
     xmlReport {
       reportType = XmlReport.XmlReportType.JUNIT
-      rules = "+:test-results/a11y-audit.xml"
+      rules = """
+        +:test-results/a11y-audit-light.xml
+        +:test-results/a11y-audit-dark.xml
+      """.trimIndent()
     }
   }
 
