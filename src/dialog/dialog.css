@@ -24,6 +24,10 @@
 
   padding: 0;
 
+  /* Firefox renders a native resize handle on <dialog>; resizing is controlled by the resizable prop. */
+
+  resize: none;
+
   border: 0;
   background: transparent;
 }
@@ -40,7 +44,7 @@
 }
 
 .content {
-  --dialog-padding: calc(var(--ring-unit) * 2.5);
+  --dialog-padding: calc(var(--ring-unit) * 3);
 
   position: relative;
 

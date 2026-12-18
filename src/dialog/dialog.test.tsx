@@ -81,20 +81,25 @@ describe('Dialog', () => {
     expect(screen.getByRole('dialog')).to.have.attribute('aria-describedby', 'dialog-description');
   });
 
-  it('should be movable and resizable by default', () => {
+  it('should be movable but not resizable by default', () => {
     render(<Dialog show />);
 
     expect(screen.getByTestId('ring-dialog-move-handle')).to.exist;
-    expect(screen.getAllByTestId(/^ring-dialog-resize-handle-/)).to.have.length(8);
-    expect(screen.getByTestId('ring-dialog-resize-marker')).to.exist;
-  });
-
-  it('should allow movement and resizing to be disabled', () => {
-    render(<Dialog show movable={false} resizable={false} />);
-
-    expect(screen.queryByTestId('ring-dialog-move-handle')).not.to.exist;
     expect(screen.queryAllByTestId(/^ring-dialog-resize-handle-/)).to.be.empty;
     expect(screen.queryByTestId('ring-dialog-resize-marker')).not.to.exist;
+  });
+
+  it('should allow movement to be disabled', () => {
+    render(<Dialog show movable={false} />);
+
+    expect(screen.queryByTestId('ring-dialog-move-handle')).not.to.exist;
+  });
+
+  it('should allow resizing to be enabled', () => {
+    render(<Dialog show resizable />);
+
+    expect(screen.getAllByTestId(/^ring-dialog-resize-handle-/)).to.have.length(8);
+    expect(screen.getByTestId('ring-dialog-resize-marker')).to.exist;
   });
 
   it('should move the dialog within the viewport', () => {
@@ -156,7 +161,7 @@ describe('Dialog', () => {
     ['w', {left: 120, top: 100, width: 380, height: 200}],
     ['nw', {left: 120, top: 110, width: 380, height: 190}],
   ])('should resize from the %s handle while preserving the opposite edges', (direction, expected) => {
-    render(<Dialog show />);
+    render(<Dialog show resizable />);
     const inner = prepareInteraction();
     const handle = screen.getByTestId(`ring-dialog-resize-handle-${direction}`);
 
@@ -170,7 +175,7 @@ describe('Dialog', () => {
   });
 
   it('should limit resizing to the viewport', () => {
-    render(<Dialog show />);
+    render(<Dialog show resizable />);
     const inner = prepareInteraction();
     const handle = screen.getByTestId('ring-dialog-resize-handle-se');
 
@@ -182,7 +187,7 @@ describe('Dialog', () => {
   });
 
   it('should stop resizing when pointer capture is lost', () => {
-    render(<Dialog show />);
+    render(<Dialog show resizable />);
     const inner = prepareInteraction();
     const handle = screen.getByTestId('ring-dialog-resize-handle-se');
 
@@ -195,7 +200,7 @@ describe('Dialog', () => {
   });
 
   it('should enforce the minimum size when resizing from the top-left', () => {
-    render(<Dialog show />);
+    render(<Dialog show resizable />);
     const inner = prepareInteraction();
     const handle = screen.getByTestId('ring-dialog-resize-handle-nw');
 
@@ -209,7 +214,7 @@ describe('Dialog', () => {
   });
 
   it('should support overriding the minimum resize size with CSS', () => {
-    render(<Dialog show />);
+    render(<Dialog show resizable />);
     const inner = prepareInteraction();
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
       minWidth: '320px',
@@ -251,14 +256,14 @@ describe('Dialog', () => {
   });
 
   it.each([true, false])('should preserve its geometry when reopened with native=%s', native => {
-    const {rerender} = render(<Dialog show native={native} />);
+    const {rerender} = render(<Dialog show native={native} resizable />);
     prepareInteraction();
     const handle = screen.getByTestId('ring-dialog-resize-handle-nw');
     firePointerEvent(handle, 'pointerdown', {clientX: 100, clientY: 100});
     firePointerEvent(handle, 'pointermove', {clientX: 120, clientY: 110});
 
-    rerender(<Dialog show={false} native={native} />);
-    rerender(<Dialog show native={native} />);
+    rerender(<Dialog show={false} native={native} resizable />);
+    rerender(<Dialog show native={native} resizable />);
 
     const reopened = screen.getByTestId('ring-dialog-inner-container');
     expect(reopened.style.position).to.equal('fixed');
@@ -270,16 +275,16 @@ describe('Dialog', () => {
 
   it('should fit preserved geometry into a smaller viewport', () => {
     const viewport = {width: window.innerWidth, height: window.innerHeight};
-    const {rerender} = render(<Dialog show />);
+    const {rerender} = render(<Dialog show resizable />);
     prepareInteraction();
     const handle = screen.getByTestId('ring-dialog-resize-handle-nw');
     firePointerEvent(handle, 'pointerdown', {clientX: 100, clientY: 100});
     firePointerEvent(handle, 'pointermove', {clientX: 120, clientY: 110});
 
-    rerender(<Dialog show={false} />);
+    rerender(<Dialog show={false} resizable />);
     window.innerWidth = 300;
     window.innerHeight = 180;
-    rerender(<Dialog show />);
+    rerender(<Dialog show resizable />);
 
     const reopened = screen.getByTestId('ring-dialog-inner-container');
     expect(reopened.style.left).to.equal('0px');
