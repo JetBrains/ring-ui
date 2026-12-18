@@ -1,5 +1,17 @@
 import {calculateButtonLoaderGeometry, getButtonLoaderGeometry} from './button-loader.utils';
 
+const getLoaderRadiusOverride = (name: string) => {
+  if (name === '--ring-button-loader-left-outer-radius') {
+    return '0.5rem';
+  }
+
+  if (name === '--ring-button-loader-right-outer-radius') {
+    return 'calc(4px + 4px)';
+  }
+
+  return '';
+};
+
 describe('Button loader geometry', () => {
   it('should calculate geometry for the reference button size', () => {
     const geometry = calculateButtonLoaderGeometry(60, 24, 4, 4);
@@ -92,6 +104,29 @@ describe('Button loader geometry', () => {
     expect(geometry.rightRadius).to.equal(0);
     expect(geometry.leftCornerSize).to.equal(0);
     expect(geometry.rightCornerSize).to.equal(0);
+  });
+
+  it('should resolve registered loader radius overrides to pixels', () => {
+    const element = document.createElement('button');
+
+    vi.stubGlobal(
+      'getComputedStyle',
+      (current: Element) =>
+        ({
+          width: current === element ? '60px' : '8px',
+          height: '24px',
+          borderTopLeftRadius: '0px',
+          borderTopRightRadius: '0px',
+          getPropertyValue: getLoaderRadiusOverride,
+        }) as unknown as CSSStyleDeclaration,
+    );
+
+    const geometry = getButtonLoaderGeometry(element);
+
+    expect(geometry.leftRadius).to.equal(7);
+    expect(geometry.rightRadius).to.equal(7);
+    expect(geometry.leftCornerSize).to.equal(8);
+    expect(geometry.rightCornerSize).to.equal(8);
   });
 
   it('should use registered loader radius overrides without changing the host border radius', () => {

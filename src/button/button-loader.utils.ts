@@ -201,9 +201,35 @@ function parseOuterRadius(value: string) {
   return Number.isFinite(radius) ? Math.max(0, radius) : 0;
 }
 
-function parseOptionalOuterRadius(value: string, fallback: number) {
-  const radius = parseFloat(value);
-  return Number.isFinite(radius) ? Math.max(0, radius) : fallback;
+function parseOptionalOuterRadius(element: HTMLElement, value: string, fallback: number) {
+  const radiusValue = value.trim();
+
+  if (radiusValue === 'auto' || radiusValue === '') {
+    return fallback;
+  }
+
+  if (radiusValue.endsWith('px')) {
+    const radius = parseFloat(radiusValue);
+    return Number.isFinite(radius) ? Math.max(0, radius) : fallback;
+  }
+
+  // Registered custom properties can retain relative units and calc() in their
+  // computed values. Measure a hidden probe in the same style context so
+  // rem/em/percent-free calc values are converted to border-box pixels.
+  const owningDocument = element.ownerDocument;
+  const probe = owningDocument.createElement('div');
+  probe.style.display = 'block';
+  probe.style.position = 'absolute';
+  probe.style.visibility = 'hidden';
+  probe.style.width = radiusValue;
+
+  try {
+    element.appendChild(probe);
+    const radius = parseFloat(getComputedStyle(probe).width);
+    return Number.isFinite(radius) ? Math.max(0, radius) : fallback;
+  } finally {
+    probe.remove();
+  }
 }
 
 export function calculateButtonLoaderGeometry(
@@ -322,10 +348,12 @@ export function getButtonLoaderGeometry(element: HTMLElement): ButtonLoaderGeome
   const width = parseFloat(computedStyle.width);
   const height = parseFloat(computedStyle.height);
   const leftOuterRadius = parseOptionalOuterRadius(
+    element,
     computedStyle.getPropertyValue('--ring-button-loader-left-outer-radius'),
     parseOuterRadius(computedStyle.borderTopLeftRadius),
   );
   const rightOuterRadius = parseOptionalOuterRadius(
+    element,
     computedStyle.getPropertyValue('--ring-button-loader-right-outer-radius'),
     parseOuterRadius(computedStyle.borderTopRightRadius),
   );
