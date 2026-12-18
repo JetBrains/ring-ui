@@ -45,6 +45,55 @@ describe('Button loader geometry', () => {
     expect(geometry.perimeter).to.be.closeTo(2 * (58 + 22) - (8 - 2 * Math.PI) * 3, 1e-9);
   });
 
+  it('should fall back to host radii when registered loader overrides are auto', () => {
+    const element = document.createElement('button');
+
+    vi.stubGlobal(
+      'getComputedStyle',
+      () =>
+        ({
+          width: '60px',
+          height: '24px',
+          borderTopLeftRadius: '4px',
+          borderTopRightRadius: '4px',
+          getPropertyValue: () => 'auto',
+        }) as unknown as CSSStyleDeclaration,
+    );
+
+    const geometry = getButtonLoaderGeometry(element);
+
+    expect(geometry.leftRadius).to.equal(3);
+    expect(geometry.rightRadius).to.equal(3);
+    expect(geometry.leftCornerSize).to.equal(4);
+    expect(geometry.rightCornerSize).to.equal(4);
+  });
+
+  it('should preserve explicit zero loader radius overrides', () => {
+    const element = document.createElement('button');
+
+    vi.stubGlobal(
+      'getComputedStyle',
+      () =>
+        ({
+          width: '60px',
+          height: '24px',
+          borderTopLeftRadius: '4px',
+          borderTopRightRadius: '4px',
+          getPropertyValue: (name: string) =>
+            name === '--ring-button-loader-left-outer-radius' || name === '--ring-button-loader-right-outer-radius'
+              ? '0px'
+              : 'auto',
+        }) as unknown as CSSStyleDeclaration,
+    );
+
+    const geometry = getButtonLoaderGeometry(element);
+
+    expect(geometry.leftRadius).to.equal(0);
+    expect(geometry.rightRadius).to.equal(0);
+    expect(geometry.leftCornerSize).to.equal(0);
+    expect(geometry.rightCornerSize).to.equal(0);
+  });
+
   it('should use registered loader radius overrides without changing the host border radius', () => {
     const element = document.createElement('button');
 

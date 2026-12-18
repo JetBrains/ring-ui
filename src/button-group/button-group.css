@@ -3,15 +3,15 @@
 @value button as buttonClass, active as buttonActive, flat, loader as loaderClass from '../button/button.css';
 
 @property --ring-button-loader-left-outer-radius {
-  syntax: '<length>';
+  syntax: '<length> | auto';
   inherits: true;
-  initial-value: 0px;
+  initial-value: auto;
 }
 
 @property --ring-button-loader-right-outer-radius {
-  syntax: '<length>';
+  syntax: '<length> | auto';
   inherits: true;
-  initial-value: 0px;
+  initial-value: auto;
 }
 
 :root,
