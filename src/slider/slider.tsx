@@ -6,7 +6,16 @@ import {isArray} from '../global/typescript-utils';
 import Shortcuts from '../shortcuts/shortcuts';
 import getUID from '../global/get-uid';
 import {type ShortcutsMap} from '../shortcuts/core';
-import {adjustValues, calculateMarks, calculateValue, HUNDRED, toPercent, toRange, validateValue} from './slider.utils';
+import {
+  adjustValues,
+  calculateMarks,
+  calculateValue,
+  HUNDRED,
+  roundToDecimalsOf,
+  toPercent,
+  toRange,
+  validateValue,
+} from './slider.utils';
 import useEventCallback from '../global/use-event-callback';
 
 import styles from './slider.css';
@@ -101,12 +110,18 @@ export const Slider: React.FC<Props> = ({
   if (!disabled) {
     shortcutsMap.left = shortcutsMap.down = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
-      setValueAndSwap(Math.max(min, validValues[index] - validStep), index);
+      setValueAndSwap(
+        Math.max(min, roundToDecimalsOf(validValues[index] - validStep, validValues[index], validStep)),
+        index,
+      );
       return false;
     };
     shortcutsMap.right = shortcutsMap.up = ({target}: KeyboardEvent) => {
       const index = getIndex(target);
-      setValueAndSwap(Math.min(max, validValues[index] + validStep), index);
+      setValueAndSwap(
+        Math.min(max, roundToDecimalsOf(validValues[index] + validStep, validValues[index], validStep)),
+        index,
+      );
       return false;
     };
     shortcutsMap.home = ({target}: KeyboardEvent) => {
