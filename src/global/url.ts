@@ -76,7 +76,7 @@ export function getAbsoluteURL() {
  * @return {string} fixed URL
  */
 export function fixUrl(url: string, baseURIGetter = getBaseURI) {
-  if (url.indexOf('http://') === -1 && url.indexOf('https://') === -1 && url.indexOf('/') !== 0) {
+  if (!ABSOLUTE_URL_PATTERN.test(url) && url.indexOf('/') !== 0) {
     const baseUrl = baseURIGetter();
 
     if (baseUrl) {
@@ -88,7 +88,7 @@ export function fixUrl(url: string, baseURIGetter = getBaseURI) {
 }
 
 export function joinBaseURLAndPath(baseUrl: string | null | undefined, path: string) {
-  if (!baseUrl || path.indexOf('http://') !== -1 || path.indexOf('https://') !== -1) {
+  if (!baseUrl || ABSOLUTE_URL_PATTERN.test(path)) {
     return path;
   }
 

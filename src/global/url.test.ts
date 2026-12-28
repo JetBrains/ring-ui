@@ -28,12 +28,24 @@ describe('Url', () => {
       expect(fixUrl('https://secure/path')).to.be.equal('https://secure/path');
     });
 
+    it('should fix relative url with an absolute url in the query', () => {
+      expect(fixUrl('login?redirect=https://some.host/path')).to.be.equal(
+        `${baseUrl}login?redirect=https://some.host/path`,
+      );
+    });
+
     it('should concat base url and path', () => {
       expect(joinBaseURLAndPath('http://base.com', '/test')).to.be.equal('http://base.com/test');
     });
 
     it('should not concat base url and path if base is empty', () => {
       expect(joinBaseURLAndPath(null, 'test')).to.be.equal('test');
+    });
+
+    it('should concat base url and path with an absolute url in the query', () => {
+      expect(joinBaseURLAndPath('http://base.com', '/test?url=https://some.host')).to.be.equal(
+        'http://base.com/test?url=https://some.host',
+      );
     });
 
     it('should ignore base url if path is absolute url', () => {
