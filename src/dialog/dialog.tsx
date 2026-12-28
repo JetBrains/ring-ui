@@ -67,7 +67,7 @@ export default class Dialog extends PureComponent<DialogProps, DialogState> {
     onCloseAttempt: noop,
     showCloseButton: false,
     movable: true,
-    resizable: true,
+    resizable: false,
     trapFocus: false,
     autoFocusFirst: true,
     native: true,
