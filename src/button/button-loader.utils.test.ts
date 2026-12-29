@@ -1,4 +1,8 @@
-import {calculateButtonLoaderGeometry, getButtonLoaderGeometry} from './button-loader.utils';
+import {GLOBAL_DARK_CLASS_NAME} from '../global/theme';
+import {calculateButtonLoaderGeometry, getButtonLoaderGeometry, getButtonLoaderTheme} from './button-loader.utils';
+
+import defaultStyles from '../global/variables.css';
+import darkStyles from '../global/variables_dark.css';
 
 const getLoaderRadiusOverride = (name: string) => {
   if (name === '--ring-button-loader-left-outer-radius') {
@@ -274,5 +278,57 @@ describe('Button loader geometry', () => {
       2 * (60 - 2 - 3) + (24 - 2) + (24 - 2 - 6) + 2 * ((Math.PI * 3) / 2),
       1e-9,
     );
+  });
+});
+
+describe('Button loader theme', () => {
+  it('should default to the light palette', () => {
+    const element = document.createElement('button');
+
+    expect(getButtonLoaderTheme(element)).to.equal('light');
+  });
+
+  it('should detect a dark theme ancestor', () => {
+    const themeRoot = document.createElement('div');
+    const element = document.createElement('button');
+    themeRoot.classList.add(GLOBAL_DARK_CLASS_NAME);
+    themeRoot.appendChild(element);
+
+    expect(getButtonLoaderTheme(element)).to.equal('dark');
+  });
+
+  it('should prefer a nested light theme over a dark ancestor', () => {
+    const darkTheme = document.createElement('div');
+    const lightTheme = document.createElement('div');
+    const element = document.createElement('button');
+    darkTheme.classList.add(GLOBAL_DARK_CLASS_NAME);
+    lightTheme.classList.add(defaultStyles.light);
+    darkTheme.appendChild(lightTheme);
+    lightTheme.appendChild(element);
+
+    expect(getButtonLoaderTheme(element)).to.equal('light');
+  });
+
+  it('should prefer a nested dark theme over a light ancestor', () => {
+    const lightTheme = document.createElement('div');
+    const darkTheme = document.createElement('div');
+    const element = document.createElement('button');
+    lightTheme.classList.add(defaultStyles.light);
+    darkTheme.classList.add(darkStyles.dark);
+    lightTheme.appendChild(darkTheme);
+    darkTheme.appendChild(element);
+
+    expect(getButtonLoaderTheme(element)).to.equal('dark');
+  });
+
+  it('should detect a theme outside a shadow root', () => {
+    const themeRoot = document.createElement('div');
+    const shadowHost = document.createElement('div');
+    const element = document.createElement('button');
+    themeRoot.classList.add(GLOBAL_DARK_CLASS_NAME);
+    themeRoot.appendChild(shadowHost);
+    shadowHost.attachShadow({mode: 'open'}).appendChild(element);
+
+    expect(getButtonLoaderTheme(element)).to.equal('dark');
   });
 });

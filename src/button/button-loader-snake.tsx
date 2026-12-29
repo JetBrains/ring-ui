@@ -2,7 +2,7 @@ import {useLayoutEffect, useRef} from 'react';
 import classNames from 'classnames';
 
 import {acquireButtonLoaderCornerAnimation} from './button-loader.animations';
-import {getButtonLoaderGeometry} from './button-loader.utils';
+import {getButtonLoaderGeometry, getButtonLoaderTheme} from './button-loader.utils';
 
 import styles from './button.css';
 
@@ -43,6 +43,8 @@ export function ButtonLoaderSnake() {
     const styleRoot: Document | ShadowRoot = 'host' in rootNode ? (rootNode as ShadowRoot) : snake.ownerDocument;
 
     const updateGeometry = () => {
+      snake.dataset.ringButtonLoaderTheme = getButtonLoaderTheme(host);
+
       const geometry = getButtonLoaderGeometry(host);
       const geometryKey = JSON.stringify(geometry);
       if (geometryKey === geometryKeyRef.current) {

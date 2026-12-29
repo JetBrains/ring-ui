@@ -1,3 +1,8 @@
+import {GLOBAL_DARK_CLASS_NAME} from '../global/theme';
+
+import defaultStyles from '../global/variables.css';
+import darkStyles from '../global/variables_dark.css';
+
 export interface ButtonLoaderCornerTiming {
   transitionRatio: number;
   headEntryRatio: number;
@@ -35,6 +40,8 @@ export interface ButtonLoaderGeometry {
   segmentDelays: number[];
   initialTransforms: string[];
 }
+
+export type ButtonLoaderTheme = 'light' | 'dark';
 
 const SNAKE_LENGTH_RATIO = 0.36;
 const BASE_SPEED_PX_PER_SECOND = 86;
@@ -359,4 +366,29 @@ export function getButtonLoaderGeometry(element: HTMLElement): ButtonLoaderGeome
   );
 
   return calculateButtonLoaderGeometry(width, height, leftOuterRadius, rightOuterRadius);
+}
+
+export function getButtonLoaderTheme(element: HTMLElement): ButtonLoaderTheme {
+  let current: HTMLElement | null = element;
+
+  while (current) {
+    if (current.classList.contains(defaultStyles.light)) {
+      return 'light';
+    }
+
+    if (current.classList.contains(darkStyles.dark) || current.classList.contains(GLOBAL_DARK_CLASS_NAME)) {
+      return 'dark';
+    }
+
+    const parent: HTMLElement | null = current.parentElement;
+    if (parent) {
+      current = parent;
+      continue;
+    }
+
+    const rootNode = current.getRootNode();
+    current = 'host' in rootNode ? ((rootNode as ShadowRoot).host as HTMLElement) : null;
+  }
+
+  return 'light';
 }

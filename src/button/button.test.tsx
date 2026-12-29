@@ -1,6 +1,7 @@
 import {render, screen} from '@testing-library/react';
 import caretDownSVG from '@jetbrains/icons/caret-down-10px';
 
+import Theme, {ThemeProvider} from '../global/theme';
 import Button from './button';
 
 import styles from './button.css';
@@ -70,6 +71,21 @@ describe('Button', () => {
     );
 
     expect(screen.getByRole('button').querySelector(`.${styles.loaderSnake}`)).to.exist;
+  });
+
+  it('should use the nearest theme for the block loader palette', () => {
+    render(
+      <ThemeProvider theme={Theme.DARK}>
+        <ThemeProvider theme={Theme.LIGHT}>
+          <Button loader primary>
+            {'Button'}
+          </Button>
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
+    const snake = screen.getByRole('button').querySelector(`.${styles.loaderSnake}`);
+    expect(snake).to.have.attribute('data-ring-button-loader-theme', 'light');
   });
 
   describe('transparent modifier', () => {

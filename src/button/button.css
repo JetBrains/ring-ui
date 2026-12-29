@@ -371,17 +371,17 @@
   }
 }
 
-:global(.ring-ui-theme-dark) .primaryBlock,
-:global(.ring-ui-theme-dark) .secondary {
+.primaryBlock .loaderSnake[data-ring-button-loader-theme='dark'],
+.secondary .loaderSnake[data-ring-button-loader-theme='dark'] {
   --ring-button-loader-components: var(--ring-link-components);
 }
 
-:global(.ring-ui-theme-dark) .success {
+.success .loaderSnake[data-ring-button-loader-theme='dark'] {
   --ring-button-loader-components: var(--ring-success-components);
 }
 
-:global(.ring-ui-theme-dark) .error,
-:global(.ring-ui-theme-dark) .danger {
+.error .loaderSnake[data-ring-button-loader-theme='dark'],
+.danger .loaderSnake[data-ring-button-loader-theme='dark'] {
   --ring-button-loader-components: var(--ring-error-components);
 }
 
