@@ -120,6 +120,8 @@
 
 .anchor {
   width: 100%;
+  max-width: none;
+
   padding: 0 var(--ring-unit);
 
   text-align: start;

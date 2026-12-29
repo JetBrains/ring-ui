@@ -41,6 +41,22 @@ switch (variant) {
   case 'Text':
     props.push('inline');
     break;
+  case 'Purple Solid':
+    props.push('purple');
+    props.push('inline={false}');
+    break;
+  case 'Purple Outline':
+    props.push('purpleOutline');
+    props.push('inline={false}');
+    break;
+  case 'Purple Grey Outline':
+    props.push('purpleGreyOutline');
+    props.push('inline={false}');
+    break;
+  case 'Grey Link':
+    props.push('greyLink');
+    props.push('inline');
+    break;
   default:
 }
 

@@ -75,6 +75,12 @@
             "rootAlias": "Light/Red/60"
           },
           {
+            "name": "ring-error-link-hover-color",
+            "value": "#bc303e",
+            "var": "Light/Red/20",
+            "rootAlias": "Light/Red/20"
+          },
+          {
             "name": "ring-error-color",
             "value": "#cc3645",
             "var": "Light/Red/30",
@@ -582,6 +588,12 @@
             "value": "#9c4e4e",
             "var": "Dark/Red/40",
             "rootAlias": "Dark/Red/40"
+          },
+          {
+            "name": "ring-error-link-hover-color",
+            "value": "#eb938d",
+            "var": "Dark/Red/80",
+            "rootAlias": "Dark/Red/80"
           },
           {
             "name": "ring-error-color",
