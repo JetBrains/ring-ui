@@ -142,6 +142,8 @@
 .label {
   overflow: clip;
 
+  flex: 1 1 auto;
+
   min-width: 0;
 
   text-overflow: ellipsis;
