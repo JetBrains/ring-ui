@@ -1,9 +1,10 @@
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import caretDownSVG from '@jetbrains/icons/caret-down-10px';
 
-import Theme, {ThemeProvider} from '../global/theme';
+import Theme, {GLOBAL_DARK_CLASS_NAME, ThemeProvider} from '../global/theme';
 import Button from './button';
 
+import defaultStyles from '../global/variables.css';
 import styles from './button.css';
 
 function elementStyle(element: Element) {
@@ -86,6 +87,36 @@ describe('Button', () => {
 
     const snake = screen.getByRole('button').querySelector(`.${styles.loaderSnake}`);
     expect(snake).to.have.attribute('data-ring-button-loader-theme', 'light');
+  });
+
+  it('should update the loader palette when a theme changes outside a shadow root', async () => {
+    const themeRoot = document.createElement('div');
+    const shadowHost = document.createElement('div');
+    const container = document.createElement('div');
+    themeRoot.classList.add(GLOBAL_DARK_CLASS_NAME);
+    themeRoot.appendChild(shadowHost);
+    shadowHost.attachShadow({mode: 'open'}).appendChild(container);
+    document.body.appendChild(themeRoot);
+
+    const {unmount} = render(
+      <Button loader primary>
+        {'Button'}
+      </Button>,
+      {container},
+    );
+
+    try {
+      const snake = container.querySelector(`.${styles.loaderSnake}`);
+      expect(snake).to.have.attribute('data-ring-button-loader-theme', 'dark');
+
+      themeRoot.classList.remove(GLOBAL_DARK_CLASS_NAME);
+      themeRoot.classList.add(defaultStyles.light);
+
+      await waitFor(() => expect(snake).to.have.attribute('data-ring-button-loader-theme', 'light'));
+    } finally {
+      unmount();
+      themeRoot.remove();
+    }
   });
 
   describe('transparent modifier', () => {

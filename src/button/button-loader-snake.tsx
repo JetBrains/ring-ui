@@ -2,7 +2,7 @@ import {useLayoutEffect, useRef} from 'react';
 import classNames from 'classnames';
 
 import {acquireButtonLoaderCornerAnimation} from './button-loader.animations';
-import {getButtonLoaderGeometry, getButtonLoaderTheme} from './button-loader.utils';
+import {getButtonLoaderGeometry, getButtonLoaderTheme, getComposedParentElement} from './button-loader.utils';
 
 import styles from './button.css';
 
@@ -153,7 +153,7 @@ export function ButtonLoaderSnake() {
     // changes without changing the button size.
     const styleObserver = new MutationObserver(updateGeometry);
     styleObserver.observe(host, {attributes: true, attributeFilter: ['class', 'style']});
-    for (let ancestor = host.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    for (let ancestor = getComposedParentElement(host); ancestor; ancestor = getComposedParentElement(ancestor)) {
       styleObserver.observe(ancestor, {
         attributes: true,
         attributeFilter: ['class', 'style'],

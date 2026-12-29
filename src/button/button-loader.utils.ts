@@ -190,11 +190,12 @@ function getCornerTiming(radius: number, perimeter: number): ButtonLoaderCornerT
 
 function resolveOuterRadii(width: number, height: number, leftOuterRadius: number, rightOuterRadius: number) {
   // CSS scales radii down when their sums overlap on any button side.
+  const totalRadius = leftOuterRadius + rightOuterRadius;
   const scale = Math.min(
     1,
-    width / (leftOuterRadius + rightOuterRadius),
-    height / (2 * leftOuterRadius),
-    height / (2 * rightOuterRadius),
+    totalRadius === 0 ? 1 : width / totalRadius,
+    leftOuterRadius === 0 ? 1 : height / (2 * leftOuterRadius),
+    rightOuterRadius === 0 ? 1 : height / (2 * rightOuterRadius),
   );
 
   return {
@@ -368,9 +369,18 @@ export function getButtonLoaderGeometry(element: HTMLElement): ButtonLoaderGeome
   return calculateButtonLoaderGeometry(width, height, leftOuterRadius, rightOuterRadius);
 }
 
+export function getComposedParentElement(element: HTMLElement): HTMLElement | null {
+  const parent: HTMLElement | null = element.parentElement;
+  if (parent) {
+    return parent;
+  }
+
+  const rootNode = element.getRootNode();
+  return 'host' in rootNode ? ((rootNode as ShadowRoot).host as HTMLElement) : null;
+}
+
 export function getButtonLoaderTheme(element: HTMLElement): ButtonLoaderTheme {
   let current: HTMLElement | null = element;
-
   while (current) {
     if (current.classList.contains(defaultStyles.light)) {
       return 'light';
@@ -380,14 +390,7 @@ export function getButtonLoaderTheme(element: HTMLElement): ButtonLoaderTheme {
       return 'dark';
     }
 
-    const parent: HTMLElement | null = current.parentElement;
-    if (parent) {
-      current = parent;
-      continue;
-    }
-
-    const rootNode = current.getRootNode();
-    current = 'host' in rootNode ? ((rootNode as ShadowRoot).host as HTMLElement) : null;
+    current = getComposedParentElement(current);
   }
 
   return 'light';

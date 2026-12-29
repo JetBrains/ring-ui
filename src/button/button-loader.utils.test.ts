@@ -253,6 +253,16 @@ describe('Button loader geometry', () => {
     expect(geometry.perimeter).to.equal(2 * (60 - 2) + 2 * (24 - 2));
   });
 
+  it('should return finite no-op geometry for a collapsed square button', () => {
+    const geometry = calculateButtonLoaderGeometry(0, 0, 0, 0);
+
+    expect(geometry.perimeter).to.equal(0);
+    expect(geometry.lapSeconds).to.equal(0);
+    expect(geometry.segmentDelays).to.deep.equal(Array.from({length: 8}, () => 0));
+    expect(geometry.initialTransforms).to.deep.equal(Array.from({length: 8}, () => 'none'));
+    expect(JSON.stringify(geometry)).to.not.include('null');
+  });
+
   it('should clamp oversized radii to the button box', () => {
     const geometry = calculateButtonLoaderGeometry(24, 24, 20, 20);
 
