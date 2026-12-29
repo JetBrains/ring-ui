@@ -82,6 +82,12 @@ export const buttonGroup = () => (
     </div>
     <div>
       <ButtonGroup split>
+        <Button loader>Split loading</Button>
+        <Button short>...</Button>
+      </ButtonGroup>
+    </div>
+    <div>
+      <ButtonGroup split>
         <Button href='/'>Arrow</Button>
         <Button inline={false} icon={chevronDownIcon} aria-label='Show options' />
       </ButtonGroup>
