@@ -240,6 +240,60 @@ describe('Slider', () => {
     expect(onChange).toHaveBeenLastCalledWith(0);
   });
 
+  it.each([
+    ['ArrowRight', 0.2, 0.3],
+    ['ArrowUp', 0.7, 0.8],
+    ['ArrowLeft', 0.8, 0.7],
+    ['ArrowDown', 0.4, 0.3],
+    ['ArrowRight', 0.25, 0.35],
+  ])('should handle %s from %s with a fractional step', async (key, value, expectedValue) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderSlider({defaultValue: value, min: 0, max: 1, step: 0.1, onChange});
+
+    await user.tab();
+    pressKey(key);
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(expectedValue);
+  });
+
+  it('should handle keyboard steps written in exponential notation', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderSlider({defaultValue: 2e-7, min: 0, max: 1e-6, step: 1e-7, onChange});
+
+    await user.tab();
+    pressKey('ArrowRight');
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(3e-7);
+  });
+
+  it.each([
+    [{min: 0, max: 0.3, step: 0.1}, ['0', '0.1', '0.2', '0.3']],
+    [{min: 0, max: 1, step: 0.1}, ['0', '0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1']],
+    [{min: 0.5, max: 3.5, step: 1}, ['0.5', '1.5', '2.5', '3.5']],
+    [{min: 0, max: 10, step: 4}, ['0', '4', '8']],
+  ])('should render marks for %o', (props, expectedLabels) => {
+    const {container} = renderSlider({...props, marks: true});
+    const labels = Array.from(container.querySelectorAll('[class*="markValue"]'), mark => mark.textContent);
+
+    expect(labels).to.deep.equal(expectedLabels);
+  });
+
+  it.each([
+    [{min: 0.5, max: 10.5, step: 1}, 30, 3.5],
+    [{min: 0, max: 1, step: 0.1}, 30, 0.3],
+    [{min: 0, max: 1e-6, step: 1e-7}, 30, 3e-7],
+  ])('should keep the decimals of min and step when clicking with %o', (props, clientX, expectedValue) => {
+    const onChange = vi.fn();
+    const {slider} = renderSlider({...props, onChange});
+
+    fireEvent.pointerDown(slider, {clientX});
+    fireEvent.pointerUp(slider, {clientX});
+
+    expect(onChange).toHaveBeenLastCalledWith(expectedValue);
+  });
+
   it.each(['mouse', 'touch', 'pen'])('should drag with a %s pointer and clamp values outside the rail', pointerType => {
     const onChange = vi.fn();
     const {slider, setPointerCapture, releasePointerCapture} = renderSlider({defaultValue: DEFAULT_VALUE, onChange});
