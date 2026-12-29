@@ -1,4 +1,4 @@
-import {createRef, PureComponent, type ButtonHTMLAttributes} from 'react';
+import {createRef, PureComponent, type ButtonHTMLAttributes, type ReactNode} from 'react';
 import * as React from 'react';
 import classNames from 'classnames';
 import chevronDown from '@jetbrains/icons/chevron-down';
@@ -72,6 +72,14 @@ function removeLinkProps(props: ButtonLinkProps) {
   return restProps;
 }
 
+function getLabel(children: ReactNode, isInline: boolean, delayed: ButtonBaseProps['delayed']) {
+  if (!children || isInline) {
+    return children;
+  }
+
+  return <span className={classNames(styles.label, delayed && styles.delayed)}>{children}</span>;
+}
+
 /**
  * @name Button
  */
@@ -141,7 +149,7 @@ export class Button extends PureComponent<ButtonProps> {
             suppressSizeWarning={iconSuppressSizeWarning}
           />
         )}
-        {children}
+        {getLabel(children, isInline, delayed)}
         {iconRight && <Icon className={classNames(styles.iconRight, iconRightClassName)} glyph={iconRight} />}
         {dropdown && <Icon glyph={isInline ? chevron12pxDown : chevronDown} className={styles.dropdownIcon} />}
       </>

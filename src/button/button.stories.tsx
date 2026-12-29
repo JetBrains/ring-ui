@@ -158,7 +158,16 @@ export const fontWeights = () => (
 fontWeights.storyName = 'font weights';
 fontWeights.parameters = {screenshots: {skip: true}};
 
-export const longLabel = () => <Button>{'Install the plugin and start using it in your workspace immediately'}</Button>;
+export const longLabel = () => (
+  <div style={{display: 'flex', gap: 8, alignItems: 'baseline'}}>
+    <Button>{'Install the plugin and start using it in your workspace immediately'}</Button>
+    <Button iconRight={pencilIcon}>{'Install the plugin and start using it in your workspace immediately'}</Button>
+    <Button dropdown>{'Install the plugin and start using it in your workspace immediately'}</Button>
+    <Button delayed dropdown iconRight={pencilIcon}>
+      {'Install the plugin and start using it in your workspace immediately'}
+    </Button>
+  </div>
+);
 
 longLabel.storyName = 'long label';
 longLabel.parameters = {screenshots: {skip: true}};

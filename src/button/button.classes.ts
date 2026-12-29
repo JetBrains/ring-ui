@@ -30,6 +30,7 @@ export function getButtonClasses({
   children,
 }: ButtonProps) {
   const iconOnly = (icon || iconRight) && !children;
+  const withLabel = Boolean(children) && !inline;
   const primaryBlock = primary && !inline;
   const withNormalIcon = iconOnly && inline && !active && !danger && !primary && !disabled;
   const hasVariant = [
@@ -70,6 +71,7 @@ export function getButtonClasses({
       [styles.short]: short,
       [styles.disabled]: disabled,
       [styles.iconOnly]: iconOnly,
+      [styles.withLabel]: withLabel,
     },
   );
 }

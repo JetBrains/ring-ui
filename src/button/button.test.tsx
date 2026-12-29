@@ -80,6 +80,27 @@ describe('Button', () => {
     expect(caretDownSVG.replace('/>', '></polygon>')).to.include(icon!.innerHTML);
   });
 
+  it('should wrap block labels for truncation without wrapping icon-only buttons', () => {
+    render(
+      <>
+        <Button iconRight={caretDownSVG}>{'Button'}</Button>
+        <Button dropdown>{'Button'}</Button>
+        <Button iconRight={caretDownSVG} />
+        <Button inline>{'Inline button'}</Button>
+      </>,
+    );
+
+    const [iconRight, dropdown, iconOnly, inline] = screen.getAllByRole('button');
+
+    expect(iconRight).to.have.class(styles.withLabel);
+    expect(iconRight.querySelector(`.${styles.label}`)).to.have.text('Button');
+    expect(dropdown).to.have.class(styles.withLabel);
+    expect(iconOnly).to.not.have.class(styles.withLabel);
+    expect(iconOnly.querySelector(`.${styles.label}`)).not.to.exist;
+    expect(inline).to.not.have.class(styles.withLabel);
+    expect(inline.querySelector(`.${styles.label}`)).not.to.exist;
+  });
+
   it('should set custom class', () => {
     const CUSTOM_CLASS = 'test';
 

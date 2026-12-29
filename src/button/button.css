@@ -107,7 +107,6 @@
   padding: var(--ring-button-padding-block) var(--ring-button-padding-inline);
 
   text-align: center;
-  text-overflow: ellipsis;
 
   box-shadow: var(--ring-button-shadow) var(--ring-button-border-color);
 
@@ -135,6 +134,25 @@
   }
 }
 
+.block.withLabel {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.label {
+  overflow: clip;
+
+  min-width: 0;
+
+  text-overflow: ellipsis;
+}
+
+.block .icon,
+.block .iconRight,
+.block .dropdownIcon {
+  flex: none;
+}
+
 .transparent {
   --ring-button-default-background-color: transparent;
 
@@ -142,7 +160,7 @@
     --ring-button-disabled-border-color: var(--ring-button-default-border-color);
   }
 
-  &:hover {
+  &:hover:not(:active, .active) {
     background-color: transparent;
   }
 }
@@ -588,10 +606,22 @@
   content: '…';
 }
 
+.withLabel.delayed::after {
+  content: none;
+}
+
+.label.delayed::after {
+  content: '…';
+}
+
 .short {
   --ring-button-padding-inline: 0;
 
   width: calc(var(--ring-unit) * 4);
+
+  &.withLabel {
+    justify-content: center;
+  }
 }
 
 .dropdownIcon {
